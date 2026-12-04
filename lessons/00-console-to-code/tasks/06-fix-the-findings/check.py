@@ -22,4 +22,5 @@ def check(ctx):
     for role_id, role in app.resources("AWS::IAM::Role", stack=stack).items():
         if role["Properties"].get("ManagedPolicyArns"):
             fail(f"The role {role_id} still uses a managed policy. Pass your own role to the function.")
+    ctx.learner_synthesised(stack)
     return "cdk-nag is happy: the function has its own log group and a least-privilege role."

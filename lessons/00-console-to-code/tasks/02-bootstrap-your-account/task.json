@@ -10,13 +10,9 @@
       "bin/app.ts"
     ]
   },
-  "actions": [
+  "commands": [
     {
-      "id": "bootstrap",
-      "label": "Bootstrap (cdk bootstrap)",
-      "args": [
-        "bootstrap"
-      ]
+      "run": "cdk bootstrap"
     }
   ]
 }

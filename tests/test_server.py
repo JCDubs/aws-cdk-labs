@@ -1,4 +1,7 @@
+import os
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -10,6 +13,8 @@ ROOT = Path(__file__).resolve().parent.parent
 LESSON = "00-console-to-code"
 API = f"/api/lessons/{LESSON}"
 BASE = "http://127.0.0.1:8899"
+# The test client sends Host: testserver on WebSockets unless told otherwise.
+WS_HEADERS = {"origin": BASE, "host": "127.0.0.1:8899"}
 
 
 @pytest.fixture
@@ -101,6 +106,16 @@ def test_check_fails_on_the_starter_then_passes_with_the_solution(client):
     for path, content in client.get(f"{API}/tasks/{task}/solution?language=python").json()["files"].items():
         client.put(f"{API}/file?language=python", params={"path": path}, json={"content": content})
     output = client.post(f"{API}/tasks/{task}/check?language=python").text
+    assert "Run `cdk synth` in the terminal first" in output  # the learner must type it themselves
+    workspace = ROOT / "workspace" / ".test-server" / LESSON / "python"
+    env = {
+        **os.environ,
+        "PATH": os.pathsep.join(
+            [str(ROOT / "node_modules" / ".bin"), str(Path(sys.executable).parent), os.environ["PATH"]]
+        ),
+    }
+    subprocess.run(["cdk", "synth", "--quiet"], cwd=workspace, env=env, check=True, capture_output=True)
+    output = client.post(f"{API}/tasks/{task}/check?language=python").text
     assert '##LABS-RESULT## {"passed": true' in output
     assert output.rstrip().endswith("##LABS-EXIT## 0")
     done = {t["id"]: t["done"] for t in client.get(f"{API}/state?language=python").json()["tasks"]}
@@ -111,3 +126,36 @@ def test_check_runs_against_the_chosen_language(client):
     output = client.post(f"{API}/tasks/03-define-the-function/check?language=typescript").text
     assert output.startswith("Checking your TypeScript project in workspace/")
     assert "deno run -A bin/app.ts" in output.splitlines()[0]
+
+
+def test_terminal_is_a_shell_in_the_workspace(client):
+    url = f"{API}/terminal?language=typescript"
+    with client.websocket_connect(url, headers=WS_HEADERS) as ws:
+        ws.send_json({"type": "resize", "cols": 120, "rows": 30})
+        ws.send_json({"type": "input", "data": "echo lab-$((40+2)) && ls bin\r"})
+        seen = ""
+        while "lab-42" not in seen or "app.ts" not in seen:
+            seen += ws.receive_text()
+        ws.send_json({"type": "input", "data": "exit\r"})
+
+
+@pytest.mark.parametrize("origin", ["http://evil.example", None])
+def test_terminal_refuses_other_origins(client, origin):
+    from starlette.websockets import WebSocketDisconnect
+
+    headers = {"host": "127.0.0.1:8899", **({"origin": origin} if origin else {})}
+    with (
+        pytest.raises(WebSocketDisconnect),
+        client.websocket_connect(f"{API}/terminal?language=python", headers=headers),
+    ):
+        pass
+
+
+def test_terminal_needs_the_cookie(anonymous):
+    from starlette.websockets import WebSocketDisconnect
+
+    with (
+        pytest.raises(WebSocketDisconnect),
+        anonymous.websocket_connect(f"{API}/terminal?language=python", headers=WS_HEADERS),
+    ):
+        pass

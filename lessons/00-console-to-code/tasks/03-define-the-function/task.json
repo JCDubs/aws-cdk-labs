@@ -9,13 +9,9 @@
       "lib/hello-cdk-stack.ts"
     ]
   },
-  "actions": [
+  "commands": [
     {
-      "id": "synth",
-      "label": "Synthesise (cdk synth)",
-      "args": [
-        "synth"
-      ],
+      "run": "cdk synth",
       "needsAws": false
     }
   ]

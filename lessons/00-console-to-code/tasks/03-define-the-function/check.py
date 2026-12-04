@@ -19,4 +19,5 @@ def check(ctx):
     code = props.get("Code", {}).get("ZipFile", "")
     if "Hello World!" not in code:
         fail("The function's inline code should return the body 'Hello World!'.")
+    ctx.learner_synthesised(ctx.stack_name("HelloCdk"))
     return "Your stack has a Lambda function that says Hello World!"

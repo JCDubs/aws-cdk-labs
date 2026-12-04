@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ lesson.title }} · AWS CDK Labs</title>
+  <link rel="stylesheet" href="/vendor/xterm/xterm/css/xterm.css">
   <link rel="stylesheet" href="/static/lab.css">
   <link rel="stylesheet" data-name="vs/editor/editor.main" href="/vendor/monaco/vs/editor/editor.main.css">
 </head>
@@ -67,19 +68,26 @@
       <section class="workbench" id="workbench">
         <div class="tabs" id="file-tabs" role="tablist"></div>
         <div class="editor" id="editor"></div>
+        <div class="gutter gutter-h gutter-panel" id="gutter-panel" role="separator" aria-orientation="horizontal" tabindex="0"></div>
         <div class="console">
-          <div class="console-head">
-            <span>Output</span>
-            <span id="running" class="running" hidden>Running…</span>
-            <button id="clear-console" class="ghost small" type="button">Clear</button>
+          <div class="console-head" role="tablist">
+            <button id="tab-terminal" class="panel-tab active" type="button" role="tab" aria-selected="true">Terminal</button>
+            <button id="tab-output" class="panel-tab" type="button" role="tab" aria-selected="false">Check output</button>
+            <span id="running" class="running" hidden>Checking…</span>
+            <span id="terminal-status" class="terminal-status"></span>
+            <button id="clear-console" class="ghost small" type="button" hidden>Clear</button>
           </div>
-          <pre id="console" class="console-body" aria-live="polite"></pre>
+          <div id="terminal" class="terminal-body" role="tabpanel" aria-label="Terminal"></div>
+          <pre id="console" class="console-body" role="tabpanel" aria-label="Check output" aria-live="polite" hidden></pre>
         </div>
       </section>
     </main>
   </div>
 
   <script>window.LAB = {{ config | safe }};</script>
+  <!-- xterm first: Monaco's AMD loader would otherwise capture these UMD bundles. -->
+  <script src="/vendor/xterm/xterm/lib/xterm.js"></script>
+  <script src="/vendor/xterm/addon-fit/lib/addon-fit.js"></script>
   <script src="/vendor/monaco/vs/loader.js"></script>
   <script src="/static/lab.js"></script>
 </body>

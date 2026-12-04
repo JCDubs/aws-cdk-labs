@@ -19,13 +19,14 @@ import markdown
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
+from starlette.requests import HTTPConnection, Request
 from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, StreamingResponse
-from starlette.routing import Mount, Route
+from starlette.routing import Mount, Route, WebSocketRoute
 from starlette.staticfiles import StaticFiles
+from starlette.websockets import WebSocket, WebSocketClose, WebSocketDisconnect
 
 from . import credentials, lessons
+from .terminal import Terminal
 from .workspace import REPO_ROOT, WORKSPACES, Workspace, WorkspaceError, stream
 
 HERE = Path(__file__).parent
@@ -39,28 +40,44 @@ def render_markdown(text: str) -> str:
     return markdown.markdown(text, extensions=MARKDOWN_EXTENSIONS)
 
 
-class Guard(BaseHTTPMiddleware):
+class Guard:
+    """Pure ASGI middleware, so it covers the terminal's WebSocket as well as HTTP."""
+
     def __init__(self, app, token: str, port_hosts: set[str]):
-        super().__init__(app)
+        self.app = app
         self.token = token
         self.hosts = port_hosts
 
-    async def dispatch(self, request: Request, call_next):
-        host = request.headers.get("host", "")
+    async def __call__(self, scope, receive, send):
+        if scope["type"] not in ("http", "websocket"):
+            return await self.app(scope, receive, send)
+        conn = HTTPConnection(scope)
+        refusal = self.refusal(conn, scope["type"])
+        if refusal is None:
+            return await self.app(scope, receive, send)
+        if scope["type"] == "websocket":
+            return await WebSocketClose(code=1008)(scope, receive, send)
+        return await refusal(scope, receive, send)
+
+    def refusal(self, conn: HTTPConnection, kind: str):
+        host = conn.headers.get("host", "")
         if self.hosts and host not in self.hosts:
             return PlainTextResponse("Unexpected host", status_code=400)
-        offered = request.query_params.get("token")
-        if offered is not None:
+        # Browsers can send cookies on cross-site WebSockets; a page can't fake its Origin.
+        if kind == "websocket" and self.hosts and conn.headers.get("origin") not in {f"http://{h}" for h in self.hosts}:
+            return PlainTextResponse("Unexpected origin", status_code=403)
+        offered = conn.query_params.get("token")
+        if offered is not None and kind == "http":
             if not hmac.compare_digest(offered, self.token):
                 return PlainTextResponse("That link has an old token. Use the link the start script printed.", 403)
-            response = RedirectResponse(request.url.path, status_code=303)
+            response = RedirectResponse(conn.url.path, status_code=303)
             response.set_cookie(COOKIE, self.token, httponly=True, samesite="strict")
             return response
-        if not hmac.compare_digest(request.cookies.get(COOKIE, ""), self.token):
+        if not hmac.compare_digest(conn.cookies.get(COOKIE, ""), self.token):
             return PlainTextResponse(
                 "Open the lessons with the link the start script printed in your terminal.", status_code=403
             )
-        return await call_next(request)
+        return None
 
 
 class Portal:
@@ -138,7 +155,6 @@ class Portal:
                         "optional": task.optional,
                         "localOnly": task.local_only,
                         "files": task.files[workspace.language],
-                        "actions": [{"id": a.id, "label": a.label, "needsAws": a.needs_aws} for a in task.actions],
                         "done": bool(progress.get(task.id)),
                         "hasSolution": bool(task.solution_files(workspace.language)),
                     }
@@ -171,13 +187,42 @@ class Portal:
             workspace.reset()
         return JSONResponse({"reset": True})
 
-    async def run_action(self, request: Request):
-        workspace = self.workspace(request)
-        task = self.task(request)
-        action = next((a for a in task.actions if a.id == request.path_params["action"]), None)
-        if action is None:
-            raise LookupError("No such button on this task")
-        return self._stream(workspace, workspace.action_command(action))
+    async def terminal(self, websocket: WebSocket):
+        """A shell in the learner's workspace. Messages in: {"type": "input" | "resize", ...}; out: text."""
+        try:
+            workspace = self.workspace(websocket)
+        except (LookupError, WorkspaceError):
+            await websocket.close(code=1008)
+            return
+        await websocket.accept()
+        cols = int(websocket.query_params.get("cols", 100))
+        rows = int(websocket.query_params.get("rows", 24))
+        language = lessons.LANGUAGES[workspace.language]["label"]
+        term = Terminal(
+            workspace.path, workspace.environment(), f"lesson-{workspace.lesson.id[:2]}", cols=cols, rows=rows
+        )
+        await websocket.send_text(
+            f"\x1b[2mA terminal in your {language} project. Type the commands the instructions give you.\x1b[0m\r\n"
+        )
+
+        async def pump():
+            while (chunk := await term.output.get()) is not None:
+                await websocket.send_text(chunk)
+            await websocket.close()
+
+        sender = asyncio.create_task(pump())
+        try:
+            while True:
+                message = json.loads(await websocket.receive_text())
+                if message.get("type") == "input":
+                    term.write(str(message.get("data", "")))
+                elif message.get("type") == "resize":
+                    term.resize(int(message.get("cols", 0)), int(message.get("rows", 0)))
+        except (WebSocketDisconnect, RuntimeError, ValueError):
+            pass
+        finally:
+            term.close()
+            sender.cancel()
 
     async def check(self, request: Request):
         workspace = self.workspace(request)
@@ -235,8 +280,9 @@ def create_app(
         Route(f"{api}/tasks/{{task}}", guarded(portal.instructions)),
         Route(f"{api}/tasks/{{task}}/solution", guarded(portal.solution)),
         Route(f"{api}/tasks/{{task}}/check", guarded(portal.check), methods=["POST"]),
-        Route(f"{api}/tasks/{{task}}/actions/{{action}}", guarded(portal.run_action), methods=["POST"]),
+        WebSocketRoute(f"{api}/terminal", portal.terminal),
         Mount("/static", StaticFiles(directory=HERE / "static"), name="static"),
+        Mount("/vendor/xterm", StaticFiles(directory=root / "node_modules" / "@xterm", check_dir=False)),
         Mount(
             "/vendor/monaco", StaticFiles(directory=root / "node_modules" / "monaco-editor" / "min", check_dir=False)
         ),

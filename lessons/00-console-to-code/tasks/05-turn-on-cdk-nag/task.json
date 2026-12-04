@@ -9,14 +9,11 @@
       "bin/app.ts"
     ]
   },
-  "actions": [
+  "commands": [
     {
-      "id": "synth",
-      "label": "Synthesise (cdk synth)",
-      "args": [
-        "synth"
-      ],
-      "needsAws": false
+      "run": "cdk synth",
+      "needsAws": false,
+      "mayFail": true
     }
   ]
 }

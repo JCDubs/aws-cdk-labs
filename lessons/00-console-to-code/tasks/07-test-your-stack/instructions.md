@@ -68,7 +68,24 @@ Now add two tests of your own, using the same pattern:
 - `"no managed policies"`: the `AWS::IAM::Role` has no `ManagedPolicyArns` (use `Match.absent()`).
 :::
 
-Each assertion throws if the template doesn't match, which fails the test. Press **Run tests**, make them pass, then **Check**.
+Each assertion throws if the template doesn't match, which fails the test. Run your tests in the terminal:
+
+::: python
+```bash
+python -m pytest
+```
+
+pytest finds every `test_*` function in the `tests` folder and runs it. Add `-v` to see each test's name.
+:::
+::: typescript
+```bash
+deno test -A test/
+```
+
+Deno finds every `Deno.test` in the `test` folder, type-checks it and runs it. `-A` lets the CDK read files and environment variables while it synthesises.
+:::
+
+Make them all pass, then press **Check**: it runs them too.
 
 <details><summary>Hint</summary>
 

@@ -96,4 +96,4 @@ The newest runtimes cdk-nag knows about are still in preview, so using the newes
 ```
 :::
 
-Press **Synthesise**: it should succeed now, with cdk-nag still on. Then **Check**.
+Run `cdk synth` in the terminal: it should succeed now, with cdk-nag still on. Then press **Check**.

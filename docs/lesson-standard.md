@@ -67,10 +67,10 @@ The learner writes the code. Each task is one step they can finish and check in 
   "title": "Give it a public URL",
   "kind": "code | aws | read",
   "files": { "python": ["hello_cdk/hello_cdk_stack.py"], "typescript": ["lib/hello-cdk-stack.ts"] },
-  "actions": [
-    { "id": "synth", "label": "Synthesise (cdk synth)", "args": ["synth"], "needsAws": false },
-    { "id": "test", "label": "Run tests", "command": "test", "needsAws": false },
-    { "id": "deploy", "label": "Deploy (cdk deploy)", "args": ["deploy", "HelloCdk-{Language}", "--require-approval", "never"] }
+  "commands": [
+    { "run": "cdk synth", "needsAws": false },
+    { "python": "python -m pytest", "typescript": "deno test -A test/", "needsAws": false },
+    { "run": "cdk deploy HelloCdk-{Language} --require-approval never" }
   ],
   "optional": false,
   "localOnly": false,
@@ -78,13 +78,13 @@ The learner writes the code. Each task is one step they can finish and check in 
 }
 ```
 
-- **`kind`:** `code` tasks have the learner write code and need a solution per language; `aws` tasks run a button and check the account; `read` tasks just explain.
+- **`kind`:** `code` tasks have the learner write code and need a solution per language; `aws` tasks have the learner run commands that change the account, and check it; `read` tasks just explain.
 - **`files`:** the files the learner edits in this task. They open first in the editor, marked with a dot.
-- **`actions`:** buttons that run the CDK CLI (`args` after `cdk`; `{Language}` becomes `Python` or `TypeScript`) or the project's tests (`"command": "test"`). Set `needsAws: false` on anything that works offline.
+- **`commands`:** what the learner types in the terminal for this task, for `scripts/run_lessons.py` to replay. The lab page never runs them. Use `run` for both languages or `python` / `typescript` for each; `{Language}` becomes `Python` or `TypeScript`. Use non-interactive flags here (`--require-approval never`, `--force`), set `needsAws: false` on anything that works offline, and `mayFail: true` on a command that's meant to fail (a synth that shows cdk-nag errors).
 - **`localOnly`:** the task changes account-wide settings (bootstrapping, IAM trust for CI), so the `lab-check` workflow skips it.
 - **`learnerValues`:** placeholders in the solution the learner must replace with their own values, and what the lesson runner uses instead.
 
-`instructions.md` tells the learner **what to write, where, and why**: show the code, then explain each part. Put language-specific text in `::: python` and `::: typescript` blocks; everything else is shared. End by saying which button to press, then **Check**.
+`instructions.md` tells the learner **what to write, where, and why**: show the code, then explain each part. Put language-specific text in `::: python` and `::: typescript` blocks; everything else is shared. Give every command in a code block for the learner to type, say what it does and what to look for in its output, then **Check**. Show the interactive form (`cdk deploy` asks the learner to approve IAM changes; `cdk destroy` asks for confirmation) and explain the prompt. `{Language}` in instructions becomes `Python` or `TypeScript`.
 
 `check.py` decides whether the task is done:
 
@@ -114,7 +114,7 @@ def check(ctx):
 - **cdk-nag:** `AwsSolutionsChecks` registered in the app file through `Validations.of(app).add_plugins(...)` (cdk-nag v3). Fix findings properly; acknowledge the rest with `Validations.of(construct).acknowledge(...)` and a specific reason. Never acknowledge at app level.
 - **Lab check:** a task whose check calls what was deployed and verifies the lab's expected result.
 - **Clean-up:** the last task destroys everything the lesson deployed. Explain any `RemovalPolicy` choices.
-- `--require-approval never` and `destroy --force` are fine in buttons, because the lab can't answer prompts; say so the first time.
+- **The learner types every command.** No buttons run commands. When a task needs `cdk synth`, its check can call `ctx.learner_synthesised(stack)` to confirm the learner ran it since their last change (checks synthesise into their own folder, so they never fake this).
 - Lambda runtimes: the newest *generally available* runtime. If cdk-nag's L1 rule wants a preview runtime, acknowledge it with that reason.
 - Use CDK L2 constructs where they exist. If only an alpha module or L1 `Cfn*` resource exists, say so in the instructions.
 

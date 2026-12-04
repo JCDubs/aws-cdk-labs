@@ -26,7 +26,13 @@ def test_instructions_keep_only_the_chosen_language(tmp_path):
     assert task.instructions("typescript") == "Intro\nTS\nEnd\n"
 
 
-def test_action_arguments_name_the_language():
-    action = lessons.Action(id="deploy", label="Deploy", command="cdk", args=["deploy", "HelloCdk-{Language}"])
-    assert action.resolved_args("python") == ["deploy", "HelloCdk-Python"]
-    assert action.resolved_args("typescript") == ["deploy", "HelloCdk-TypeScript"]
+def test_commands_name_the_language(tmp_path):
+    (tmp_path / "task.json").write_text(
+        '{"title": "T", "commands": [{"run": "cdk deploy HelloCdk-{Language}"},'
+        ' {"python": "python -m pytest", "typescript": "deno test -A test/", "needsAws": false}]}'
+    )
+    (tmp_path / "instructions.md").write_text("Run `cdk deploy HelloCdk-{Language}`.\n")
+    task = lessons.load_task(tmp_path)
+    assert task.commands[0].for_language("typescript") == "cdk deploy HelloCdk-TypeScript"
+    assert task.commands[1].for_language("python") == "python -m pytest" and not task.commands[1].needs_aws
+    assert task.instructions("python") == "Run `cdk deploy HelloCdk-Python`.\n"

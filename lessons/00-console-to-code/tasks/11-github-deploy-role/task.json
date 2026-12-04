@@ -16,16 +16,9 @@
       "bin/app.ts"
     ]
   },
-  "actions": [
+  "commands": [
     {
-      "id": "deploy-role",
-      "label": "Deploy the role",
-      "args": [
-        "deploy",
-        "GitHubDeployRole",
-        "--require-approval",
-        "never"
-      ]
+      "run": "cdk deploy GitHubDeployRole --require-approval never"
     }
   ]
 }

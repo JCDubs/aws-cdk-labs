@@ -9,15 +9,9 @@
       "lib/hello-cdk-stack.ts"
     ]
   },
-  "actions": [
+  "commands": [
     {
-      "id": "destroy",
-      "label": "Destroy (cdk destroy)",
-      "args": [
-        "destroy",
-        "HelloCdk-{Language}",
-        "--force"
-      ]
+      "run": "cdk destroy HelloCdk-{Language} --force"
     }
   ]
 }

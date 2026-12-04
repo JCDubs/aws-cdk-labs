@@ -49,18 +49,20 @@ LANGUAGE_BLOCK = re.compile(r"^::: *(python|typescript) *\n(.*?)^::: *$\n?", re.
 
 
 @dataclass
-class Action:
-    """A button in the task panel that runs a command in the learner's project."""
+class Command:
+    """A command the learner types in the terminal for this task.
 
-    id: str
-    label: str
-    command: str  # "cdk" or "test"
-    args: list[str]
+    The lab page never runs these: the instructions tell the learner what to
+    type. ``scripts/run_lessons.py`` runs them to replay the lesson in CI, so
+    they use non-interactive flags (``--require-approval never``, ``--force``).
+    """
+
+    run: dict[str, str]  # language -> shell command
     needs_aws: bool = True
+    may_fail: bool = False  # e.g. a synth that's meant to show cdk-nag errors
 
-    def resolved_args(self, language: str) -> list[str]:
-        suffix = LANGUAGES[language]["suffix"]
-        return [arg.replace("{Language}", suffix) for arg in self.args]
+    def for_language(self, language: str) -> str:
+        return self.run[language].replace("{Language}", LANGUAGES[language]["suffix"])
 
 
 @dataclass
@@ -70,7 +72,7 @@ class Task:
     title: str
     kind: str
     files: dict[str, list[str]]
-    actions: list[Action]
+    commands: list[Command]
     optional: bool = False
     local_only: bool = False
     # Placeholders the learner must replace with their own values, and what the
@@ -97,7 +99,8 @@ class Task:
     def instructions(self, language: str) -> str:
         """The task's markdown with only the chosen language's blocks kept."""
         text = (self.path / "instructions.md").read_text(encoding="utf-8")
-        return LANGUAGE_BLOCK.sub(lambda m: m.group(2) if m.group(1) == language else "", text)
+        text = LANGUAGE_BLOCK.sub(lambda m: m.group(2) if m.group(1) == language else "", text)
+        return text.replace("{Language}", LANGUAGES[language]["suffix"])
 
 
 @dataclass
@@ -138,23 +141,17 @@ def lessons_root(root_dir: Path) -> Path:
 
 def load_task(path: Path) -> Task:
     meta = json.loads((path / "task.json").read_text(encoding="utf-8"))
-    actions = [
-        Action(
-            id=a["id"],
-            label=a["label"],
-            command=a.get("command", "cdk"),
-            args=list(a.get("args", [])),
-            needs_aws=a.get("needsAws", True),
-        )
-        for a in meta.get("actions", [])
-    ]
+    commands = []
+    for c in meta.get("commands", []):
+        run = {lang: c["run"] for lang in LANGUAGES} if "run" in c else {lang: c[lang] for lang in LANGUAGES}
+        commands.append(Command(run=run, needs_aws=c.get("needsAws", True), may_fail=c.get("mayFail", False)))
     return Task(
         id=path.name,
         path=path,
         title=meta["title"],
         kind=meta.get("kind", "code"),
         files={lang: list(meta.get("files", {}).get(lang, [])) for lang in LANGUAGES},
-        actions=actions,
+        commands=commands,
         optional=meta.get("optional", False),
         local_only=meta.get("localOnly", False),
         learner_values=dict(meta.get("learnerValues", {})),

@@ -9,5 +9,13 @@
       "bin/app.ts"
     ]
   },
-  "actions": []
+  "commands": [
+    {
+      "run": "cdk --version",
+      "needsAws": false
+    },
+    {
+      "run": "aws sts get-caller-identity"
+    }
+  ]
 }

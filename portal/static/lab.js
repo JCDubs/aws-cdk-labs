@@ -18,6 +18,10 @@ const state = {
   busy: false,
   editor: null,
   monaco: null,
+  syncing: false,
+  terminal: null,
+  socket: null,
+  fit: null,
 };
 
 const storageKey = (name) => `labs:${LAB.lesson}:${name}`;
@@ -146,22 +150,6 @@ async function selectTask(taskId) {
 function renderActions(task) {
   const bar = $("task-actions");
   bar.innerHTML = "";
-  for (const action of task.actions) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "secondary";
-    button.textContent = action.label;
-    button.disabled = state.busy;
-    button.addEventListener("click", async () => {
-      log(`\n▶ ${action.label}\n`, "cmd");
-      const { exitCode } = await streamCommand(`/tasks/${task.id}/actions/${action.id}`);
-      if (exitCode !== null) {
-        log(exitCode === 0 ? "✓ Finished\n" : `✗ Exited with code ${exitCode}\n`, exitCode === 0 ? "pass" : "fail");
-      }
-      await refreshFiles();
-    });
-    bar.appendChild(button);
-  }
   if (task.hasSolution) {
     const spacer = document.createElement("span");
     spacer.className = "spacer";
@@ -216,6 +204,7 @@ function setStatus(message, cls) {
 async function runCheck() {
   const task = state.current;
   setStatus("Checking…", "busy");
+  showPanel("output");
   log(`\n▶ Check: ${task.title}\n`, "cmd");
   const { result } = await streamCommand(`/tasks/${task.id}/check`);
   if (!result) {
@@ -287,6 +276,7 @@ async function openFile(path) {
     model = state.monaco.editor.getModel(uri) || state.monaco.editor.createModel(content, languageFor(path), uri);
     model.setValue(content);
     model.onDidChangeContent(() => {
+      if (state.syncing) return;
       state.dirty.add(path);
       scheduleSave();
     });
@@ -325,6 +315,104 @@ function colorize(root) {
   });
 }
 
+// Bottom panel: the terminal and the check output
+
+function showPanel(name) {
+  const terminal = name === "terminal";
+  $("terminal").hidden = !terminal;
+  $("console").hidden = terminal;
+  $("clear-console").hidden = terminal;
+  $("tab-terminal").classList.toggle("active", terminal);
+  $("tab-output").classList.toggle("active", !terminal);
+  $("tab-terminal").setAttribute("aria-selected", String(terminal));
+  $("tab-output").setAttribute("aria-selected", String(!terminal));
+  if (terminal) {
+    fitTerminal();
+    state.terminal && state.terminal.focus();
+  }
+}
+
+function initTerminal() {
+  const term = new globalThis.Terminal({
+    cursorBlink: true,
+    fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--mono") || "monospace",
+    fontSize: 13,
+    scrollback: 5000,
+    theme: { background: "#0f1720", foreground: "#d6e2ec", cursor: "#5eead4" },
+  });
+  const fit = new globalThis.FitAddon.FitAddon();
+  term.loadAddon(fit);
+  term.open($("terminal"));
+  term.onData((data) => send({ type: "input", data }));
+  term.onResize(({ cols, rows }) => send({ type: "resize", cols, rows }));
+  new ResizeObserver(() => fitTerminal()).observe($("terminal"));
+  state.terminal = term;
+  state.fit = fit;
+}
+
+function fitTerminal() {
+  if (!state.fit || $("terminal").hidden) return;
+  try {
+    state.fit.fit();
+  } catch {
+    // not visible yet
+  }
+}
+
+function send(message) {
+  if (state.socket && state.socket.readyState === WebSocket.OPEN) state.socket.send(JSON.stringify(message));
+}
+
+let syncTimer = null;
+function connectTerminal() {
+  if (state.socket) {
+    state.socket.onclose = null;
+    state.socket.close();
+  }
+  const term = state.terminal;
+  term.reset();
+  fitTerminal();
+  const scheme = location.protocol === "https:" ? "wss" : "ws";
+  const url = `${scheme}://${location.host}/api/lessons/${LAB.lesson}/terminal?language=${state.language}` +
+    `&cols=${term.cols}&rows=${term.rows}`;
+  const socket = new WebSocket(url);
+  state.socket = socket;
+  const status = $("terminal-status");
+  status.className = "terminal-status";
+  status.textContent = `${LAB.languages[state.language]} project`;
+  socket.onmessage = (event) => {
+    term.write(event.data);
+    // Commands can create or change files: pick that up once the terminal goes quiet.
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncFromDisk, 600);
+  };
+  socket.onclose = () => {
+    status.className = "terminal-status down";
+    status.textContent = "Terminal closed. Click here to start a new one.";
+    status.onclick = () => {
+      status.onclick = null;
+      connectTerminal();
+    };
+  };
+}
+
+async function syncFromDisk() {
+  const data = await json("/state");
+  const added = data.files.some((f) => !state.files.includes(f));
+  const removed = state.files.some((f) => !data.files.includes(f));
+  state.files = data.files;
+  for (const [path, model] of state.models) {
+    if (state.dirty.has(path) || !data.files.includes(path)) continue;
+    const { content } = await json(`/file?path=${encodeURIComponent(path)}`);
+    if (content !== model.getValue()) {
+      state.syncing = true;
+      model.pushEditOperations([], [{ range: model.getFullModelRange(), text: content }], () => null);
+      state.syncing = false;
+    }
+  }
+  if (added || removed) renderTabs();
+}
+
 // Loading and switching language
 
 async function loadLanguage(language) {
@@ -335,6 +423,7 @@ async function loadLanguage(language) {
   for (const model of state.models.values()) model.dispose();
   state.models.clear();
   state.activeFile = null;
+  connectTerminal();
   const data = await json("/state");
   state.tasks = data.tasks;
   state.files = data.files;
@@ -365,6 +454,12 @@ function initResizers() {
     const rect = lab.getBoundingClientRect();
     const pct = Math.min(55, Math.max(20, ((e.clientX - rect.left) / rect.width) * 100));
     document.documentElement.style.setProperty("--left", `${pct}%`);
+  });
+  drag($("gutter-panel"), (e) => {
+    const rect = $("workbench").getBoundingClientRect();
+    const pct = Math.min(80, Math.max(15, ((rect.bottom - e.clientY) / rect.height) * 100));
+    document.documentElement.style.setProperty("--panel", `${pct}%`);
+    fitTerminal();
   });
   drag($("gutter-h"), (e) => {
     const rect = right.getBoundingClientRect();
@@ -421,12 +516,19 @@ async function main() {
     }
     button.dataset.confirm = "";
     button.textContent = "Start again";
+    if (state.socket) {
+      state.socket.onclose = null;
+      state.socket.close(); // the shell's folder is about to be replaced
+    }
     await json("/reset", { method: "POST" });
     localStorage.removeItem(storageKey(`task:${state.language}`));
     log("\nStarted again from the starter project.\n", "cmd");
     await loadLanguage(state.language);
   });
   globalThis.addEventListener("beforeunload", () => saveAll());
+  $("tab-terminal").addEventListener("click", () => showPanel("terminal"));
+  $("tab-output").addEventListener("click", () => showPanel("output"));
+  initTerminal();
   await initMonaco();
   const params = new URLSearchParams(location.search);
   const language = params.get("language") || localStorage.getItem(storageKey("language")) || "python";

@@ -36,7 +36,7 @@ The first run installs dependencies (a minute or two). Then your browser opens t
 
 - **Tasks** are listed on the left. Each one tells you what to build and why.
 - **Write the code** in the editor. It's a real CDK project on your disk, in `workspace/<lesson>/<language>/` (git ignores it), and it saves as you type.
-- **Buttons** in each task run the CDK CLI for you: synthesise, run your tests, deploy, destroy. The output appears under the editor.
+- **A terminal** sits under the editor: a real shell in your project folder, with the CDK CLI, Deno and Python ready. You type every command yourself (`cdk synth`, your tests, `cdk deploy`, `cdk destroy`) and answer its prompts, as you would on a real project.
 - **Check** runs that task's check. Code tasks check the CloudFormation your app synthesises (and your tests); AWS tasks check what's deployed, and the lab check calls it. Pass, and the task gets a green tick.
 - **Stuck?** Each code task has a **Show solution** button. **Start again** resets the lesson to its starter project.
 
@@ -76,7 +76,7 @@ lessons/
       typescript/
     tasks/
       03-define-the-function/
-        task.json        # title, kind (code / aws), the files to edit, buttons
+        task.json        # title, kind (code / aws), the files to edit, the commands to type
         instructions.md  # what to write and why; ::: python / ::: typescript blocks
         check.py         # what Check runs
         solution/        # the finished files, per language
@@ -89,7 +89,7 @@ start.sh / start.ps1
 
 ### Why it's built this way
 
-- **You write real code in a real project.** The editor ([Monaco](https://microsoft.github.io/monaco-editor/), the editor from VS Code) edits files on your disk, so you can also open the workspace in your own editor and run `cdk` yourself.
+- **You write real code and type real commands.** The editor ([Monaco](https://microsoft.github.io/monaco-editor/), the editor from VS Code) edits files on your disk, and the terminal ([xterm.js](https://xtermjs.org/)) is a real shell on your machine, so nothing is hidden behind a button. You can also open the workspace in your own editor.
 - **Checks are language-neutral.** They look at what your app synthesises and what's deployed, not at how you wrote it, so one check works for Python and TypeScript, and any correct answer passes.
 - **TypeScript runs on [Deno](https://deno.com/).** It runs TypeScript without a build step and imports `aws-cdk-lib` from the repo's pinned `node_modules`. Deno itself is an npm dependency, so there's nothing extra to install.
 - **The server is local only.** It listens on 127.0.0.1, and the link the start script prints sets a session cookie, so other websites and other people on your network can't use it.

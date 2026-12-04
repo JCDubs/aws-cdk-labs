@@ -8,6 +8,5 @@
     "typescript": [
       "lib/hello-cdk-stack.ts"
     ]
-  },
-  "actions": []
+  }
 }

@@ -9,24 +9,12 @@
       "lib/hello-cdk-stack.ts"
     ]
   },
-  "actions": [
+  "commands": [
     {
-      "id": "diff",
-      "label": "Preview changes (cdk diff)",
-      "args": [
-        "diff",
-        "HelloCdk-{Language}"
-      ]
+      "run": "cdk diff HelloCdk-{Language}"
     },
     {
-      "id": "deploy",
-      "label": "Deploy (cdk deploy)",
-      "args": [
-        "deploy",
-        "HelloCdk-{Language}",
-        "--require-approval",
-        "never"
-      ]
+      "run": "cdk deploy HelloCdk-{Language} --require-approval never"
     }
   ]
 }

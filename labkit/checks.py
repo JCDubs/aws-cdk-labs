@@ -112,13 +112,17 @@ class Context:
         return path.read_text(encoding="utf-8") if path.is_file() else ""
 
     def synth(self, *, allow_failure: bool = False) -> Synth:
-        """Run `cdk synth` on the learner's project, exactly as they would."""
-        outdir = self.workspace / "cdk.out"
+        """Synthesise the learner's project, as `cdk synth` does, into a folder of the check's own.
+
+        The check never touches the learner's cdk.out, so it can tell whether they ran
+        `cdk synth` themselves (see ``learner_synthesised``).
+        """
+        outdir = self.workspace / ".labs" / "cdk.out"
         report = outdir / "validation-report.json"
         if report.exists():
             report.unlink()
         result = subprocess.run(
-            [cdk_cli(), "synth", "--quiet"],
+            [cdk_cli(), "synth", "--quiet", "--output", str(outdir)],
             cwd=self.workspace,
             capture_output=True,
             text=True,
@@ -131,6 +135,24 @@ class Context:
             print(output)
             fail("Your app didn't synthesise. The output above shows the error: fix it and check again.")
         return synth
+
+    def source_changed_at(self) -> float:
+        """When the learner last saved any code file in their project."""
+        times = [
+            path.stat().st_mtime
+            for path in self.workspace.rglob("*")
+            if path.suffix in {".py", ".ts"}
+            and not {".labs", "cdk.out", "node_modules", "__pycache__"} & set(path.relative_to(self.workspace).parts)
+        ]
+        return max(times, default=0.0)
+
+    def learner_synthesised(self, stack: str) -> None:
+        """Fail unless the learner ran `cdk synth` themselves since they last changed their code."""
+        template = self.workspace / "cdk.out" / f"{stack}.template.json"
+        if not template.is_file():
+            fail("Run `cdk synth` in the terminal first, and read what it prints.")
+        if template.stat().st_mtime < self.source_changed_at():
+            fail("You've changed your code since you last ran `cdk synth`. Run it again in the terminal.")
 
     def run_tests(self) -> tuple[bool, str]:
         if self.language == "python":

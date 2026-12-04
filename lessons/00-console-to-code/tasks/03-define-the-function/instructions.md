@@ -62,4 +62,14 @@ Then, under the comment `// Your resources go here.`, define the function:
 - **`handler`** says which function to call: `handler` in the file `index`. Inline code always lands in a file called `index`.
 - **`code`** is the function's source. Inline code is fine for a few lines; later lessons bundle real files.
 
-Press **Synthesise** to see the CloudFormation your code produces, then **Check**.
+### Synthesise it
+
+In the terminal, type:
+
+```bash
+cdk synth
+```
+
+`cdk synth` runs your app and prints the CloudFormation template it produces. Scroll through it: your few lines of code became an `AWS::Lambda::Function` and an `AWS::IAM::Role` with a trust policy and a managed policy, all wired together. The template is also saved in the `cdk.out` folder.
+
+Then press **Check**. It also confirms you ran `cdk synth` after your last change.

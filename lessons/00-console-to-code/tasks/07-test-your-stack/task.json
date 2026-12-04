@@ -9,11 +9,10 @@
       "test/hello-cdk-stack.test.ts"
     ]
   },
-  "actions": [
+  "commands": [
     {
-      "id": "test",
-      "label": "Run tests",
-      "command": "test",
+      "python": "python -m pytest",
+      "typescript": "deno test -A test/",
       "needsAws": false
     }
   ]

@@ -15,11 +15,11 @@ import sys
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-from .lessons import LANGUAGES, Action, Lesson, Task
+from .lessons import LANGUAGES, Lesson, Task
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WORKSPACES = REPO_ROOT / "workspace"
-HIDDEN_PARTS = {"cdk.out", "node_modules", "__pycache__", ".pytest_cache", ".venv"}
+HIDDEN_PARTS = {".labs", "cdk.out", "node_modules", "__pycache__", ".pytest_cache", ".venv"}
 EDITABLE_SUFFIXES = {".py", ".ts", ".json", ".md", ".txt", ".toml", ".yml", ".yaml"}
 MAX_FILE_BYTES = 512 * 1024
 
@@ -96,17 +96,6 @@ class Workspace:
     def apply_solution(self, task: Task) -> None:
         for relative, content in task.solution_files(self.language).items():
             self.write(relative, content)
-
-    # Commands
-
-    def action_command(self, action: Action) -> list[str]:
-        if action.command == "cdk":
-            return [node_bin("cdk"), *action.resolved_args(self.language)]
-        if action.command == "test":
-            if self.language == "python":
-                return [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"]
-            return [node_bin("deno"), "test", "-A", "--no-check", "test/"]
-        raise WorkspaceError(f"Unknown command {action.command}")
 
     def check_title(self) -> str:
         label = LANGUAGES[self.language]["label"]

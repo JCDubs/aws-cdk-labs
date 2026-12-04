@@ -127,6 +127,7 @@ def check(ctx):
     # TODO: check the template for what this task asks the learner to build.
     if not app.resources("TODO::Service::Resource", stack=stack):
         fail("TODO: say what's missing and how to add it.")
+    ctx.learner_synthesised(stack)  # they ran `cdk synth` themselves since their last change
     return "TODO: say what passed."
 """
 
@@ -238,6 +239,7 @@ def main() -> int:
     write(python / "app.py", PY_APP.format(**names))
     write(python / package / "__init__.py", "")
     write(python / package / f"{module}.py", PY_STACK.format(**names))
+    shutil.copy(REFERENCE / "project" / "python" / "pytest.ini", python / "pytest.ini")
     write(python / "tests" / "__init__.py", "")
     write(python / "tests" / f"test_{module}.py", "# Your tests go here.\n")
     write(typescript / "bin" / "app.ts", TS_APP.format(**names))
@@ -245,23 +247,15 @@ def main() -> int:
     write(typescript / "test" / f"{args.slug}-stack.test.ts", "// Your tests go here.\n")
 
     stack_files = {"python": [f"{package}/{module}.py"], "typescript": [f"lib/{args.slug}-stack.ts"]}
-    synth = {"id": "synth", "label": "Synthesise (cdk synth)", "args": ["synth"], "needsAws": False}
-    deploy = {
-        "id": "deploy",
-        "label": "Deploy (cdk deploy)",
-        "args": ["deploy", f"{prefix}-{{Language}}", "--require-approval", "never"],
-    }
-    destroy = {
-        "id": "destroy",
-        "label": "Destroy (cdk destroy)",
-        "args": ["destroy", f"{prefix}-{{Language}}", "--force"],
-    }
+    synth = {"run": "cdk synth", "needsAws": False}
+    deploy = {"run": f"cdk deploy {prefix}-{{Language}} --require-approval never"}
+    destroy = {"run": f"cdk destroy {prefix}-{{Language}} --force"}
     task(
         lesson_dir,
         "01-todo-first-step",
-        {"title": "TODO", "kind": "code", "files": stack_files, "actions": [synth]},
+        {"title": "TODO", "kind": "code", "files": stack_files, "commands": [synth]},
         "## TODO\n\nTODO: what to write, why, and what it does.\n\n::: python\n```python\n# TODO\n```\n:::\n"
-        "::: typescript\n```typescript\n// TODO\n```\n:::\n\nPress **Synthesise**, then **Check**.\n",
+        "::: typescript\n```typescript\n// TODO\n```\n:::\n\nRun it in the terminal:\n\n```bash\ncdk synth\n```\n\nTODO: what to look for in the output. Then press **Check**.\n",
         CODE_CHECK.format(**names),
     )
     for language, files in stack_files.items():
@@ -271,22 +265,22 @@ def main() -> int:
     task(
         lesson_dir,
         "02-deploy",
-        {"title": "Deploy your stack", "kind": "aws", "files": stack_files, "actions": [deploy]},
-        "## Deploy your stack\n\nTODO\n\nPress **Deploy (cdk deploy)**, then **Check**.\n",
+        {"title": "Deploy your stack", "kind": "aws", "files": stack_files, "commands": [deploy]},
+        f"## Deploy your stack\n\nTODO\n\nIn the terminal:\n\n```bash\ncdk deploy {prefix}-{{Language}}\n```\n\nRead the IAM changes, type `y` to approve them, then press **Check**.\n",
         DEPLOY_CHECK.format(**names),
     )
     task(
         lesson_dir,
         "03-lab-check",
-        {"title": "TODO: prove it works", "kind": "aws", "files": stack_files, "actions": []},
+        {"title": "TODO: prove it works", "kind": "aws", "files": stack_files},
         "## TODO\n\nTODO: what the lab check calls and what it expects. Press **Check**.\n",
         LAB_CHECK.format(**names),
     )
     task(
         lesson_dir,
         "04-clean-up",
-        {"title": "Clean up", "kind": "aws", "files": stack_files, "actions": [destroy]},
-        "## Clean up\n\nPress **Destroy (cdk destroy)**, then **Check**.\n\nTODO: anything that stays behind.\n",
+        {"title": "Clean up", "kind": "aws", "files": stack_files, "commands": [destroy]},
+        f"## Clean up\n\nIn the terminal:\n\n```bash\ncdk destroy {prefix}-{{Language}}\n```\n\nType `y` to confirm, then press **Check**.\n\nTODO: anything that stays behind.\n",
         CLEAN_UP_CHECK.format(**names),
     )
 

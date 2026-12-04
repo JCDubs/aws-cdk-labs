@@ -33,9 +33,9 @@ cdk.Validations.of(app).addPlugins(new AwsSolutionsChecks(app));
 ```
 :::
 
-Press **Synthesise**. This time it **fails**, and that's the point: the output lists what cdk-nag found. You should see two findings:
+Run `cdk synth` in the terminal. This time it **fails**, and that's the point: the output lists what cdk-nag found. You should see two findings:
 
 - **AwsSolutions-IAM4:** the function's role uses the AWS managed policy `AWSLambdaBasicExecutionRole`, which lets it write to *any* log group.
 - **AwsSolutions-L1:** the function doesn't use the newest runtime.
 
-Press **Check** once you can see them. You'll fix them in the next task.
+The full report is also saved in `cdk.out/validation-report.json`. Press **Check** once you can see the findings. You'll fix them in the next task.

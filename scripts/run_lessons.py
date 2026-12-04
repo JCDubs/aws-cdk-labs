@@ -8,8 +8,9 @@ workspace, then works through the tasks in order:
 2. after applying the solution, its check must PASS.
 
 Offline mode (the default, used in pull-request CI) never calls AWS: checks stop
-cleanly at their first AWS call. Full mode (``--mode full``) also runs each
-task's actions (bootstrap, deploy, destroy...) and the AWS checks; tasks marked
+cleanly at their first AWS call. Each task's ``commands`` (what the learner
+types) run too: offline mode runs those that don't need AWS (cdk synth, tests);
+full mode (``--mode full``) runs them all (deploy, destroy...) and the AWS checks; tasks marked
 ``localOnly`` are skipped there because they change account-wide settings.
 
     uv run python scripts/run_lessons.py [--mode offline|full] [--lesson 00-console-to-code] [--language python]
@@ -48,13 +49,18 @@ def check(workspace: Workspace, task: Task, offline: bool) -> tuple[bool, str, s
     return False, f"no result line (exit {result.returncode})", output
 
 
-def act(workspace: Workspace, task: Task) -> None:
-    for action in task.actions:
-        if action.id in ("diff",):
+def run_commands(workspace: Workspace, task: Task, offline: bool) -> None:
+    """Type the task's commands, as the learner would (with non-interactive flags)."""
+    for command in task.commands:
+        if offline and command.needs_aws:
             continue
-        command = workspace.action_command(action)
-        print(f"    $ {' '.join(command[1:]) or command[0]}", flush=True)
-        subprocess.run(command, cwd=workspace.path, env=workspace.environment(), check=True, timeout=1800)
+        line = command.for_language(workspace.language)
+        print(f"    $ {line}", flush=True)
+        result = subprocess.run(
+            line, shell=True, cwd=workspace.path, env=workspace.environment(), capture_output=True, text=True
+        )
+        if result.returncode != 0 and not command.may_fail:
+            raise RuntimeError(f"`{line}` failed:\n{result.stdout}{result.stderr}")
 
 
 def run_lesson(lesson: Lesson, language: str, mode: str, scratch: Path) -> list[str]:
@@ -76,8 +82,13 @@ def run_lesson(lesson: Lesson, language: str, mode: str, scratch: Path) -> list[
                     for placeholder, value in task.learner_values.items():
                         content = content.replace(placeholder, value)
                     workspace.write(relative, content)
-            if not offline:
-                act(workspace, task)
+            try:
+                run_commands(workspace, task, offline)
+            except RuntimeError as error:
+                errors.append(f"{lesson.id}/{task.id} [{language}] {error}")
+                if not offline:
+                    break
+                continue
             passed, message, output = check(workspace, task, offline)
             print(f"  {'✓' if passed else '✗'} {task.id}: {message}", flush=True)
             if not passed:
@@ -111,11 +122,12 @@ def type_check(workspace: Workspace, lesson: Lesson) -> list[str]:
 
 
 def clean_up(workspace: Workspace, lesson: Lesson) -> None:
-    """Run every destroy action, even after a failure, so nothing is left deployed."""
+    """Run every destroy command, even after a failure, so nothing is left deployed."""
     for task in lesson.tasks:
-        for action in task.actions:
-            if action.args[:1] == ["destroy"] and not task.local_only:
-                subprocess.run(workspace.action_command(action), cwd=workspace.path, env=workspace.environment())
+        for command in task.commands:
+            line = command.for_language(workspace.language)
+            if line.startswith("cdk destroy") and not task.local_only:
+                subprocess.run(line, shell=True, cwd=workspace.path, env=workspace.environment())
 
 
 def main() -> int:

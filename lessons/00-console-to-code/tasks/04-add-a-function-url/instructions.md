@@ -39,4 +39,6 @@ Add this after your function:
 - **`FunctionUrlAuthType.NONE`** makes the URL public: anyone with the link can call it. That's what the AWS tutorial does, and it's fine for a hello-world you'll delete at the end. For real APIs you'd use `AWS_IAM` or put an API in front.
 - **`CfnOutput`** prints the URL after a deploy, and lets the later checks find it.
 
-Press **Synthesise** and look for `AWS::Lambda::Url` in the template, then **Check**.
+Run `cdk synth` in the terminal again and look for `AWS::Lambda::Url` and the `Outputs` section in the template, then press **Check**.
+
+> **Tip:** press the Up arrow in the terminal to bring back the last command.
