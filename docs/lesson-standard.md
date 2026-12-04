@@ -20,6 +20,7 @@ lessons/<NN>-<slug>/
   <other files>      # optional, e.g. Lambda source the notebooks bundle
 ```
 
+- Start a lesson with `uv run python scripts/new_lesson.py <number> <slug> --title "..." --track "..."`. It creates this layout with the standard opening and closing cells.
 - `NN` is the backlog number, zero-padded (`07-eventbridge-in-cdk`). The slug is lower-case words joined by hyphens.
 - Notebooks are committed **without outputs** (`scripts/check_lessons.py` enforces this).
 - Everything generated goes under the lesson's `cdk.out/` directory, which git ignores: assemblies in `cdk.out/<language>[-<purpose>]` and stack outputs in `cdk.out/outputs-<language>.json`, so the two notebooks never collide.

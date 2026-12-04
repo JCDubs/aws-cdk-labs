@@ -121,6 +121,10 @@ def problems(lesson: Lesson) -> list[str]:
         kernel_name = kernel.get("kernelspec", {}).get("name")
         if kernel_name != info["kernel"]:
             found.append(f"{notebook.name} should use the '{info['kernel']}' kernel, not '{kernel_name}'")
+    if lesson.status == "ready":
+        for path in [lesson.path / "lesson.json", lesson.readme, *map(lesson.notebook, LANGUAGES)]:
+            if path.is_file() and "TODO" in path.read_text(encoding="utf-8"):
+                found.append(f"{path.name} still has TODOs but the lesson is marked ready")
     if not lesson.source_labs or not all("url" in lab for lab in lesson.source_labs):
         found.append("sourceLabs needs at least one entry with a url")
     return found
