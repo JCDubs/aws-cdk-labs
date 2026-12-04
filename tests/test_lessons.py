@@ -15,7 +15,8 @@ def test_every_lesson_meets_the_standard():
 def test_lesson_zero_has_its_tasks_in_order():
     lesson = next(lesson for lesson in lessons.discover(ROOT) if lesson.number == 0)
     assert [task.id[:2] for task in lesson.tasks] == [f"{n:02d}" for n in range(1, len(lesson.tasks) + 1)]
-    assert lesson.task("03-define-the-function").kind == "code"
+    assert lesson.project_folder == "hello-cdk"
+    assert "cdk init" in lesson.task("03-create-the-project").instructions("python")
 
 
 def test_instructions_keep_only_the_chosen_language(tmp_path):

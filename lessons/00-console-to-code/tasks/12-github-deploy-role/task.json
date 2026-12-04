@@ -1,0 +1,24 @@
+{
+  "title": "Bonus: a GitHub deploy role with OIDC",
+  "kind": "code",
+  "optional": true,
+  "localOnly": true,
+  "learnerValues": {
+    "your-github-name": "octocat"
+  },
+  "files": {
+    "python": [
+      "hello-cdk/hello_cdk/github_deploy_role_stack.py",
+      "hello-cdk/app.py"
+    ],
+    "typescript": [
+      "hello-cdk/lib/github-deploy-role-stack.ts",
+      "hello-cdk/bin/hello-cdk.ts"
+    ]
+  },
+  "commands": [
+    {
+      "run": "cdk deploy GitHubDeployRole --require-approval never"
+    }
+  ]
+}

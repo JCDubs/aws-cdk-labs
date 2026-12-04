@@ -1,0 +1,12 @@
+{
+  "title": "Call your function",
+  "kind": "aws",
+  "files": {
+    "python": [
+      "hello-cdk/hello_cdk/hello_cdk_stack.py"
+    ],
+    "typescript": [
+      "hello-cdk/lib/hello-cdk-stack.ts"
+    ]
+  }
+}

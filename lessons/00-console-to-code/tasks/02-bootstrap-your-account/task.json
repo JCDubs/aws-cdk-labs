@@ -3,12 +3,8 @@
   "kind": "aws",
   "localOnly": true,
   "files": {
-    "python": [
-      "app.py"
-    ],
-    "typescript": [
-      "bin/app.ts"
-    ]
+    "python": [],
+    "typescript": []
   },
   "commands": [
     {

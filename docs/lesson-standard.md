@@ -14,9 +14,6 @@ Every lesson in this repo follows these rules. They keep the lessons consistent 
 lessons/<NN>-<slug>/
   lesson.json              # required, see below
   README.md                # required, see section 3
-  project/
-    python/                # the starter CDK app (cdk.json, app.py, a package, tests/)
-    typescript/            # the same in TypeScript (cdk.json, bin/app.ts, lib/, test/)
   tasks/
     <NN>-<slug>/
       task.json            # required, see section 4
@@ -27,7 +24,9 @@ lessons/<NN>-<slug>/
   images/                  # optional, referenced from README.md
 ```
 
-- Start a lesson with `uv run python scripts/new_lesson.py <number> <slug> --title "..." --track "..."`. It creates this layout with starter projects and a code, deploy, lab check and clean-up task.
+- Start a lesson with `uv run python scripts/new_lesson.py <number> <slug> --title "..." --track "..."`. It creates this layout with a create-the-project, code, deploy, lab check and clean-up task.
+- **The learner creates the project.** Each lesson's workspace starts empty, and the first code task has the learner make a folder and run `cdk init app --language <language>` in it (lesson 0 explains it in full; later lessons can be brief). `projectFolder` in `lesson.json` names that folder, usually the lesson's slug: `cdk init` names the stack class and files after it. The learner then renames the stack's construct ID to `<Prefix>-Python` / `<Prefix>-TypeScript`. Paths in `files` and `solution/` include the folder (`hello-cdk/app.py`). Projects are plain `cdk init` projects: Python with `.venv`, `requirements.txt` and pytest; TypeScript with npm, `package.json` and Jest. Libraries such as cdk-nag are installed by the learner (`pip install` / `npm install`).
+- (Optional) `project/<language>/`: a starter project copied into the workspace instead, for a lesson that shouldn't start from `cdk init`.
 - `NN` is the backlog number, zero-padded (`07-eventbridge-in-cdk`); tasks are numbered from `01` in the order the learner does them. Slugs are lower-case words joined by hyphens.
 - The learner's copy lives in `workspace/<lesson>/<language>/` (git ignores it). Never commit generated files (`cdk.out/`, `__pycache__/`).
 
@@ -46,7 +45,8 @@ lessons/<NN>-<slug>/
   "services": ["AWS services and the main CDK constructs"],
   "sourceLabs": [{ "title": "...", "url": "https://..." }],
   "prerequisites": ["00-console-to-code"],
-  "status": "draft | ready"
+  "status": "draft | ready",
+  "projectFolder": "fan-out-sns-sqs"
 }
 ```
 
@@ -66,10 +66,10 @@ The learner writes the code. Each task is one step they can finish and check in 
 {
   "title": "Give it a public URL",
   "kind": "code | aws | read",
-  "files": { "python": ["hello_cdk/hello_cdk_stack.py"], "typescript": ["lib/hello-cdk-stack.ts"] },
+  "files": { "python": ["hello-cdk/hello_cdk/hello_cdk_stack.py"], "typescript": ["hello-cdk/lib/hello-cdk-stack.ts"] },
   "commands": [
     { "run": "cdk synth", "needsAws": false },
-    { "python": "python -m pytest", "typescript": "deno test -A test/", "needsAws": false },
+    { "python": "python -m pytest", "typescript": "npm test", "needsAws": false },
     { "run": "cdk deploy HelloCdk-{Language} --require-approval never" }
   ],
   "optional": false,
@@ -77,6 +77,8 @@ The learner writes the code. Each task is one step they can finish and check in 
   "learnerValues": { "your-github-name": "octocat" }
 }
 ```
+
+In `commands`, `"before": true` runs a command before the task's solution is applied, which `cdk init` needs (it only runs in an empty folder).
 
 - **`kind`:** `code` tasks have the learner write code and need a solution per language; `aws` tasks have the learner run commands that change the account, and check it; `read` tasks just explain.
 - **`files`:** the files the learner edits in this task. They open first in the editor, marked with a dot.

@@ -5,10 +5,11 @@
 Creates lessons/<NN>-<slug>/ with:
 
 - lesson.json and a README with the standard sections;
-- project/python and project/typescript: empty starter CDK apps with one stack
-  (named <Prefix>-Python / <Prefix>-TypeScript) and an empty test file;
-- tasks/: a first code task, deploy, lab check and clean-up, each with
-  task.json, instructions.md and check.py, and solution folders to fill in.
+- tasks/: create the project with `cdk init` (in a folder named after the slug),
+  a first code task, deploy, lab check and clean-up, each with task.json,
+  instructions.md and check.py, and solution folders to fill in.
+
+Like lesson 0, the learner starts from an empty folder: there's no starter project.
 
 Fill in the TODOs, then run scripts/check_lessons.py and scripts/run_lessons.py.
 """
@@ -18,13 +19,11 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-REFERENCE = REPO_ROOT / "lessons" / "00-console-to-code"
 
 README = """# Lesson {number}: {title}
 
@@ -64,22 +63,16 @@ TODO
 TODO
 """
 
-PY_APP = '''#!/usr/bin/env python3
-"""The CDK app: it creates the stacks and synthesises them when the CLI runs it."""
-
+PY_APP = """#!/usr/bin/env python3
 import aws_cdk as cdk
-from cdk_nag import AwsSolutionsChecks
 
 from {package}.{module} import {cls}
 
 app = cdk.App()
 {cls}(app, "{prefix}-Python")
 
-# Check every stack against the AWS Solutions rules when the app synthesises
-cdk.Validations.of(app).add_plugins(AwsSolutionsChecks(app))
-
 app.synth()
-'''
+"""
 
 PY_STACK = """from aws_cdk import Stack
 from constructs import Construct
@@ -89,20 +82,15 @@ class {cls}(Stack):
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
-        # Your resources go here.
+        # TODO: the finished stack for this task.
 """
 
-TS_APP = """import * as cdk from "aws-cdk-lib";
-import {{ AwsSolutionsChecks }} from "cdk-nag";
-import {{ {cls} }} from "../lib/{slug}-stack.ts";
+TS_APP = """#!/usr/bin/env node
+import * as cdk from "aws-cdk-lib";
+import {{ {cls} }} from "../lib/{slug}-stack";
 
 const app = new cdk.App();
 new {cls}(app, "{prefix}-TypeScript");
-
-// Check every stack against the AWS Solutions rules when the app synthesises
-cdk.Validations.of(app).addPlugins(new AwsSolutionsChecks(app));
-
-app.synth();
 """
 
 TS_STACK = """import * as cdk from "aws-cdk-lib";
@@ -112,9 +100,22 @@ export class {cls} extends cdk.Stack {{
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {{
     super(scope, id, props);
 
-    // Your resources go here.
+    // TODO: the finished stack for this task.
   }}
 }}
+"""
+
+INIT_CHECK = """from labkit.checks import fail, run
+
+
+@run
+def check(ctx):
+    ctx.project_exists()
+    app = ctx.synth()
+    name = ctx.stack_name("{prefix}")
+    if name not in app.templates():
+        fail(f"Change the construct ID in the entry point file to {{name}}.")
+    return f"Your project is ready, with one stack: {{name}}."
 """
 
 CODE_CHECK = """from labkit.checks import fail, run
@@ -204,8 +205,9 @@ def main() -> int:
     if lesson_dir.exists():
         print(f"{lesson_dir.relative_to(REPO_ROOT)} already exists", file=sys.stderr)
         return 1
-    prefix = args.stack or "".join(part.capitalize() for part in args.slug.split("-"))
-    cls = f"{prefix}Stack"
+    pascal = "".join(part.capitalize() for part in args.slug.split("-"))
+    prefix = args.stack or pascal
+    cls = f"{pascal}Stack"  # what `cdk init` calls the stack class
     package = args.slug.replace("-", "_")
     module = f"{package}_stack"
     names = {"prefix": prefix, "cls": cls, "package": package, "module": module, "slug": args.slug}
@@ -225,60 +227,67 @@ def main() -> int:
             "sourceLabs": [{"title": "TODO", "url": "TODO"}],
             "prerequisites": ["00-console-to-code"],
             "status": "draft",
+            "projectFolder": args.slug,
         },
     )
     write(lesson_dir / "README.md", README.format(number=args.number, title=args.title))
 
-    # Starter projects: lesson 0's cdk.json (feature flags), a fresh app and stack.
-    python = lesson_dir / "project" / "python"
-    typescript = lesson_dir / "project" / "typescript"
-    python.mkdir(parents=True)
-    typescript.mkdir(parents=True)
-    shutil.copy(REFERENCE / "project" / "python" / "cdk.json", python / "cdk.json")
-    shutil.copy(REFERENCE / "project" / "typescript" / "cdk.json", typescript / "cdk.json")
-    write(python / "app.py", PY_APP.format(**names))
-    write(python / package / "__init__.py", "")
-    write(python / package / f"{module}.py", PY_STACK.format(**names))
-    shutil.copy(REFERENCE / "project" / "python" / "pytest.ini", python / "pytest.ini")
-    write(python / "tests" / "__init__.py", "")
-    write(python / "tests" / f"test_{module}.py", "# Your tests go here.\n")
-    write(typescript / "bin" / "app.ts", TS_APP.format(**names))
-    write(typescript / "lib" / f"{args.slug}-stack.ts", TS_STACK.format(**names))
-    write(typescript / "test" / f"{args.slug}-stack.test.ts", "// Your tests go here.\n")
-
-    stack_files = {"python": [f"{package}/{module}.py"], "typescript": [f"lib/{args.slug}-stack.ts"]}
+    folder = args.slug  # `cdk init` names everything after the folder it runs in
+    entry = {"python": f"{folder}/app.py", "typescript": f"{folder}/bin/{args.slug}.ts"}
+    stack_files = {"python": [f"{folder}/{package}/{module}.py"], "typescript": [f"{folder}/lib/{args.slug}-stack.ts"]}
+    init = {
+        lang: f"mkdir {folder} && cd {folder} && cdk init app --language {lang}" for lang in ("python", "typescript")
+    }
     synth = {"run": "cdk synth", "needsAws": False}
     deploy = {"run": f"cdk deploy {prefix}-{{Language}} --require-approval never"}
     destroy = {"run": f"cdk destroy {prefix}-{{Language}} --force"}
+
     task(
         lesson_dir,
-        "01-todo-first-step",
+        "01-create-the-project",
+        {
+            "title": "Create the project",
+            "kind": "code",
+            "files": {lang: [path] for lang, path in entry.items()},
+            "commands": [{**init, "needsAws": False, "before": True}, {"run": "cdk ls", "needsAws": False}],
+        },
+        f"## Create the project\n\nStart from an empty folder, as in lesson 0:\n\n::: python\n```bash\n{init['python'].replace(' && ', '\n')}\nsource .venv/bin/activate\n```\n:::\n"
+        f"::: typescript\n```bash\n{init['typescript'].replace(' && ', '\n')}\n```\n:::\n\n"
+        f"Then change the stack's construct ID in the entry point file to `{prefix}-{{Language}}` and run `cdk ls`.\n\nTODO: anything this lesson's project needs (extra libraries).\n",
+        INIT_CHECK.format(**names),
+    )
+    for language, path in entry.items():
+        app = PY_APP if language == "python" else TS_APP
+        write(lesson_dir / "tasks" / "01-create-the-project" / "solution" / language / path, app.format(**names))
+
+    task(
+        lesson_dir,
+        "02-todo-first-step",
         {"title": "TODO", "kind": "code", "files": stack_files, "commands": [synth]},
         "## TODO\n\nTODO: what to write, why, and what it does.\n\n::: python\n```python\n# TODO\n```\n:::\n"
         "::: typescript\n```typescript\n// TODO\n```\n:::\n\nRun it in the terminal:\n\n```bash\ncdk synth\n```\n\nTODO: what to look for in the output. Then press **Check**.\n",
         CODE_CHECK.format(**names),
     )
     for language, files in stack_files.items():
-        # The solution starts as the starter; replace it with the finished file.
-        source = lesson_dir / "project" / language / files[0]
-        write(lesson_dir / "tasks" / "01-todo-first-step" / "solution" / language / files[0], source.read_text())
+        stack = PY_STACK if language == "python" else TS_STACK
+        write(lesson_dir / "tasks" / "02-todo-first-step" / "solution" / language / files[0], stack.format(**names))
     task(
         lesson_dir,
-        "02-deploy",
+        "03-deploy",
         {"title": "Deploy your stack", "kind": "aws", "files": stack_files, "commands": [deploy]},
         f"## Deploy your stack\n\nTODO\n\nIn the terminal:\n\n```bash\ncdk deploy {prefix}-{{Language}}\n```\n\nRead the IAM changes, type `y` to approve them, then press **Check**.\n",
         DEPLOY_CHECK.format(**names),
     )
     task(
         lesson_dir,
-        "03-lab-check",
+        "04-lab-check",
         {"title": "TODO: prove it works", "kind": "aws", "files": stack_files},
         "## TODO\n\nTODO: what the lab check calls and what it expects. Press **Check**.\n",
         LAB_CHECK.format(**names),
     )
     task(
         lesson_dir,
-        "04-clean-up",
+        "05-clean-up",
         {"title": "Clean up", "kind": "aws", "files": stack_files, "commands": [destroy]},
         f"## Clean up\n\nIn the terminal:\n\n```bash\ncdk destroy {prefix}-{{Language}}\n```\n\nType `y` to confirm, then press **Check**.\n\nTODO: anything that stays behind.\n",
         CLEAN_UP_CHECK.format(**names),
@@ -287,7 +296,7 @@ def main() -> int:
     # Best effort: format the new files the way CI expects.
     subprocess.run(["uv", "run", "ruff", "format", str(lesson_dir)], check=False, capture_output=True)
     deno = REPO_ROOT / "node_modules" / ".bin" / "deno"
-    subprocess.run([str(deno), "fmt", str(lesson_dir)], check=False, capture_output=True, cwd=REPO_ROOT)
+    subprocess.run([str(deno), "fmt"], check=False, capture_output=True, cwd=REPO_ROOT)  # TS/JS only (deno.jsonc)
     print(f"Created {lesson_dir.relative_to(REPO_ROOT)}. Fill in the TODOs, then run scripts/check_lessons.py.")
     return 0
 

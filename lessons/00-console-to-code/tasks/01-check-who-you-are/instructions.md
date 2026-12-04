@@ -6,8 +6,8 @@ Welcome! In this lesson you rebuild the AWS CDK [Hello World tutorial](https://d
 
 - The **tasks** are on the left. Work through them in order.
 - These **instructions** tell you what to write and why.
-- The **editor** below is a real CDK project on your machine (in the repo's `workspace/` folder). Files marked with a dot are the ones you'll change in the current task. Your changes save automatically.
-- The **terminal** under the editor is a real shell, already in that project folder. You type every command yourself: `cdk synth`, `cdk deploy`, your tests. The CDK CLI, Deno and Python are set up for you.
+- The **editor** below shows the files in your folder for this lesson (in the repo's `workspace/` folder). It's empty for now: in task 3 you'll create a CDK project there with `cdk init`. Files marked with a dot are the ones you'll change in the current task. Your changes save automatically.
+- The **terminal** under the editor is a real shell, already in that folder. You type every command yourself: `cdk init`, `cdk synth`, `cdk deploy`, your tests. The CDK CLI, Node.js and Python are set up for you.
 - Press **Check** when you think you're done. A green tick means the task passed; otherwise the check tells you what's missing.
 - Stuck? **Show solution** puts the answer in the editor.
 
@@ -33,13 +33,5 @@ aws sts get-caller-identity
 
 The first shows the CDK CLI is ready. The second asks AWS who you are: you should see your account and the role you signed in with. If it says your token has expired, run `aws sso login --profile <name>` and try again.
 
-Then have a look at the entry point of your CDK app in the editor.
-
-::: python
-`app.py` creates an **app**, adds one **stack** to it (`HelloCdkStack`, defined in `hello_cdk/hello_cdk_stack.py`) and calls `app.synth()`, which turns your code into a CloudFormation template.
-:::
-::: typescript
-`bin/app.ts` creates an **app**, adds one **stack** to it (`HelloCdkStack`, defined in `lib/hello-cdk-stack.ts`) and calls `app.synth()`, which turns your code into a CloudFormation template. The lab runs TypeScript with Deno, so there's no build step.
-:::
 
 Press **Check**. It asks AWS who you are too, and passes if your credentials work.

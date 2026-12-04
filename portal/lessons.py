@@ -60,6 +60,7 @@ class Command:
     run: dict[str, str]  # language -> shell command
     needs_aws: bool = True
     may_fail: bool = False  # e.g. a synth that's meant to show cdk-nag errors
+    before: bool = False  # run before the task's solution is applied (e.g. `cdk init` needs an empty folder)
 
     def for_language(self, language: str) -> str:
         return self.run[language].replace("{Language}", LANGUAGES[language]["suffix"])
@@ -120,6 +121,10 @@ class Lesson:
     emoji: str = ""
     prerequisites: list[str] = field(default_factory=list)
     tasks: list[Task] = field(default_factory=list)
+    # The CDK project's folder inside the learner's workspace. Empty: the workspace is the
+    # project (copied from project/<language>). Set, e.g. "hello-cdk": the learner creates
+    # it with `cdk init`, so the workspace starts empty and project/ is optional.
+    project_folder: str = ""
 
     @property
     def readme(self) -> Path:
@@ -144,7 +149,14 @@ def load_task(path: Path) -> Task:
     commands = []
     for c in meta.get("commands", []):
         run = {lang: c["run"] for lang in LANGUAGES} if "run" in c else {lang: c[lang] for lang in LANGUAGES}
-        commands.append(Command(run=run, needs_aws=c.get("needsAws", True), may_fail=c.get("mayFail", False)))
+        commands.append(
+            Command(
+                run=run,
+                needs_aws=c.get("needsAws", True),
+                may_fail=c.get("mayFail", False),
+                before=c.get("before", False),
+            )
+        )
     return Task(
         id=path.name,
         path=path,
@@ -183,6 +195,7 @@ def load_lesson(path: Path) -> Lesson:
         emoji=meta.get("emoji", ""),
         prerequisites=list(meta.get("prerequisites", [])),
         tasks=tasks,
+        project_folder=meta.get("projectFolder", ""),
     )
 
 
@@ -208,8 +221,10 @@ def problems(lesson: Lesson) -> list[str]:
         found.append("README.md is missing")
     if not lesson.source_labs or not all(lab.get("url", "").startswith("https://") for lab in lesson.source_labs):
         found.append("sourceLabs needs at least one entry with an https url")
+    if lesson.project_folder and not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", lesson.project_folder):
+        found.append(f"projectFolder '{lesson.project_folder}' should be lower-case words joined by hyphens")
     for language in LANGUAGES:
-        if not (lesson.project_dir(language) / "cdk.json").is_file():
+        if not lesson.project_folder and not (lesson.project_dir(language) / "cdk.json").is_file():
             found.append(f"project/{language}/cdk.json is missing")
     if not lesson.tasks:
         found.append("there are no tasks")

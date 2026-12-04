@@ -45,6 +45,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # en dashes and curly quotes in prose a
 # Learners' projects: keep imports the way the AWS tutorials lay them out, and
 # solutions are snapshots part-way through a lesson, so a variable can look unused.
 "lessons/**" = ["I001", "F841"]
+"tests/fixtures/**" = ["I001"]
 # Check messages are prose the learner reads; don't split them.
 "lessons/**/check.py" = ["E501"]
 # The scaffolder holds lesson text templates.

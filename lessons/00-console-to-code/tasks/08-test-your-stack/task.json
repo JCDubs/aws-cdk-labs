@@ -1,0 +1,19 @@
+{
+  "title": "Test your stack",
+  "kind": "code",
+  "files": {
+    "python": [
+      "hello-cdk/tests/unit/test_hello_cdk_stack.py"
+    ],
+    "typescript": [
+      "hello-cdk/test/hello-cdk.test.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "pip install -r requirements-dev.txt && python -m pytest",
+      "typescript": "npm test",
+      "needsAws": false
+    }
+  ]
+}

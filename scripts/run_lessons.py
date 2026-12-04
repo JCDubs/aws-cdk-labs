@@ -49,16 +49,15 @@ def check(workspace: Workspace, task: Task, offline: bool) -> tuple[bool, str, s
     return False, f"no result line (exit {result.returncode})", output
 
 
-def run_commands(workspace: Workspace, task: Task, offline: bool) -> None:
+def run_commands(workspace: Workspace, task: Task, offline: bool, before: bool) -> None:
     """Type the task's commands, as the learner would (with non-interactive flags)."""
     for command in task.commands:
-        if offline and command.needs_aws:
+        if command.before != before or (offline and command.needs_aws):
             continue
         line = command.for_language(workspace.language)
         print(f"    $ {line}", flush=True)
-        result = subprocess.run(
-            line, shell=True, cwd=workspace.path, env=workspace.environment(), capture_output=True, text=True
-        )
+        cwd = workspace.project if workspace.project.is_dir() else workspace.path
+        result = subprocess.run(line, shell=True, cwd=cwd, env=workspace.environment(), capture_output=True, text=True)
         if result.returncode != 0 and not command.may_fail:
             raise RuntimeError(f"`{line}` failed:\n{result.stdout}{result.stderr}")
 
@@ -78,12 +77,18 @@ def run_lesson(lesson: Lesson, language: str, mode: str, scratch: Path) -> list[
                 passed, message, _ = check(workspace, task, offline)
                 if passed:
                     errors.append(f"{lesson.id}/{task.id} [{language}] passes before its solution: {message}")
+            try:
+                run_commands(workspace, task, offline, before=True)
+            except RuntimeError as error:
+                errors.append(f"{lesson.id}/{task.id} [{language}] {error}")
+                break
+            if task.kind == "code" and task.solution_files(language):
                 for relative, content in task.solution_files(language).items():
                     for placeholder, value in task.learner_values.items():
                         content = content.replace(placeholder, value)
                     workspace.write(relative, content)
             try:
-                run_commands(workspace, task, offline)
+                run_commands(workspace, task, offline, before=False)
             except RuntimeError as error:
                 errors.append(f"{lesson.id}/{task.id} [{language}] {error}")
                 if not offline:
@@ -95,8 +100,8 @@ def run_lesson(lesson: Lesson, language: str, mode: str, scratch: Path) -> list[
                 errors.append(f"{lesson.id}/{task.id} [{language}] fails with its solution: {message}\n{output}")
                 if not offline:
                     break  # later tasks depend on this one
-        if language == "typescript":
-            errors += type_check(workspace, lesson)
+        if language == "typescript" and not (workspace.project / "package.json").is_file():
+            errors += type_check(workspace, lesson)  # Deno projects; npm projects type-check in `cdk synth`
     finally:
         if not offline:
             clean_up(workspace, lesson)
@@ -126,8 +131,8 @@ def clean_up(workspace: Workspace, lesson: Lesson) -> None:
     for task in lesson.tasks:
         for command in task.commands:
             line = command.for_language(workspace.language)
-            if line.startswith("cdk destroy") and not task.local_only:
-                subprocess.run(line, shell=True, cwd=workspace.path, env=workspace.environment())
+            if line.startswith("cdk destroy") and not task.local_only and workspace.project.is_dir():
+                subprocess.run(line, shell=True, cwd=workspace.project, env=workspace.environment())
 
 
 def main() -> int:

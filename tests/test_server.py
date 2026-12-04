@@ -10,7 +10,9 @@ from starlette.testclient import TestClient
 from portal.server import COOKIE, create_app
 
 ROOT = Path(__file__).resolve().parent.parent
-LESSON = "00-console-to-code"
+# A tiny lesson with a starter project, so these tests stay fast and offline.
+FIXTURES = ROOT / "tests" / "fixtures"
+LESSON = "90-fixture"
 API = f"/api/lessons/{LESSON}"
 BASE = "http://127.0.0.1:8899"
 # The test client sends Host: testserver on WebSockets unless told otherwise.
@@ -28,7 +30,7 @@ def workspaces():
 
 @pytest.fixture
 def anonymous(workspaces):
-    return TestClient(create_app(token="secret", port=8899, workspaces=workspaces), base_url=BASE)
+    return TestClient(create_app(token="secret", port=8899, root=FIXTURES, workspaces=workspaces), base_url=BASE)
 
 
 @pytest.fixture
@@ -68,18 +70,18 @@ def test_home_and_lab_pages(client):
 
 def test_state_lists_tasks_and_files(client):
     state = client.get(f"{API}/state?language=python").json()
-    assert "hello_cdk/hello_cdk_stack.py" in state["files"]
+    assert "fixture/fixture_stack.py" in state["files"]
     assert state["tasks"][0]["id"].startswith("01-")
     assert not any(task["done"] for task in state["tasks"])
 
 
 def test_instructions_are_rendered_for_one_language(client):
-    html = client.get(f"{API}/tasks/03-define-the-function?language=typescript").json()["html"]
-    assert "lib/hello-cdk-stack.ts" in html and "hello_cdk_stack.py" not in html
+    html = client.get(f"{API}/tasks/01-add-a-queue?language=typescript").json()["html"]
+    assert "bin/app.ts" in html and "fixture_stack.py" not in html
 
 
 def test_files_round_trip(client):
-    path = "hello_cdk/hello_cdk_stack.py"
+    path = "fixture/fixture_stack.py"
     client.get(f"{API}/state?language=python")
     assert client.put(f"{API}/file?language=python&path={path}", json={"content": "# mine\n"}).status_code == 200
     assert client.get(f"{API}/file?language=python&path={path}").json()["content"] == "# mine\n"
@@ -100,7 +102,7 @@ def test_unknown_language_and_task(client):
 
 
 def test_check_fails_on_the_starter_then_passes_with_the_solution(client):
-    task = "03-define-the-function"
+    task = "01-add-a-queue"
     output = client.post(f"{API}/tasks/{task}/check?language=python").text
     assert '##LABS-RESULT## {"passed": false' in output
     for path, content in client.get(f"{API}/tasks/{task}/solution?language=python").json()["files"].items():
@@ -123,18 +125,18 @@ def test_check_fails_on_the_starter_then_passes_with_the_solution(client):
 
 
 def test_check_runs_against_the_chosen_language(client):
-    output = client.post(f"{API}/tasks/03-define-the-function/check?language=typescript").text
+    output = client.post(f"{API}/tasks/01-add-a-queue/check?language=typescript").text
     assert output.startswith("Checking your TypeScript project in workspace/")
-    assert "deno run -A bin/app.ts" in output.splitlines()[0]
+    assert "npx tsx bin/app.ts" in output.splitlines()[0]
 
 
 def test_terminal_is_a_shell_in_the_workspace(client):
-    url = f"{API}/terminal?language=typescript"
+    url = f"{API}/terminal?language=python"
     with client.websocket_connect(url, headers=WS_HEADERS) as ws:
         ws.send_json({"type": "resize", "cols": 120, "rows": 30})
-        ws.send_json({"type": "input", "data": "echo lab-$((40+2)) && ls bin\r"})
+        ws.send_json({"type": "input", "data": "echo lab-$((40+2)) && ls fixture\r"})
         seen = ""
-        while "lab-42" not in seen or "app.ts" not in seen:
+        while "lab-42" not in seen or "fixture_stack.py" not in seen:
             seen += ws.receive_text()
         ws.send_json({"type": "input", "data": "exit\r"})
 

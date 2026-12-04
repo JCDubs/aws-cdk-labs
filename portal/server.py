@@ -198,9 +198,8 @@ class Portal:
         cols = int(websocket.query_params.get("cols", 100))
         rows = int(websocket.query_params.get("rows", 24))
         language = lessons.LANGUAGES[workspace.language]["label"]
-        term = Terminal(
-            workspace.path, workspace.environment(), f"lesson-{workspace.lesson.id[:2]}", cols=cols, rows=rows
-        )
+        cwd = workspace.project if workspace.project.is_dir() else workspace.path
+        term = Terminal(cwd, workspace.environment(), f"lesson-{workspace.lesson.id[:2]}", cols=cols, rows=rows)
         await websocket.send_text(
             f"\x1b[2mA terminal in your {language} project. Type the commands the instructions give you.\x1b[0m\r\n"
         )

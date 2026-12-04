@@ -41,9 +41,18 @@ class Workspace:
         self.path = root / lesson.id / language
         self.progress_file = root / lesson.id / f"progress-{language}.json"
 
+    @property
+    def project(self) -> Path:
+        """The CDK project: the workspace itself, or a folder in it the learner creates with `cdk init`."""
+        return self.path / self.lesson.project_folder if self.lesson.project_folder else self.path
+
     def ensure(self) -> Workspace:
         if not self.path.exists():
-            shutil.copytree(self.lesson.project_dir(self.language), self.path)
+            starter = self.lesson.project_dir(self.language)
+            if starter.is_dir():
+                shutil.copytree(starter, self.path)
+            else:
+                self.path.mkdir(parents=True)
         return self
 
     def reset(self) -> None:
@@ -65,11 +74,14 @@ class Workspace:
 
     def files(self) -> list[str]:
         found = []
-        for path in sorted(self.path.rglob("*")):
-            parts = set(path.relative_to(self.path).parts)
-            if path.is_file() and not (HIDDEN_PARTS & parts) and path.suffix in EDITABLE_SUFFIXES:
-                found.append(path.relative_to(self.path).as_posix())
-        return found
+        for folder, dirs, names in os.walk(self.path):
+            # Prune generated folders (a TypeScript project's node_modules holds tens of thousands of files).
+            dirs[:] = sorted(d for d in dirs if d not in HIDDEN_PARTS and not d.startswith("."))
+            for name in sorted(names):
+                path = Path(folder) / name
+                if path.suffix in EDITABLE_SUFFIXES and not name.endswith(".d.ts") and name != "package-lock.json":
+                    found.append(path.relative_to(self.path).as_posix())
+        return sorted(found, key=lambda p: (p.count("/"), p))
 
     def read(self, relative: str) -> str:
         path = self.resolve(relative)
@@ -99,8 +111,11 @@ class Workspace:
 
     def check_title(self) -> str:
         label = LANGUAGES[self.language]["label"]
-        where = self.path.relative_to(REPO_ROOT).as_posix() if REPO_ROOT in self.path.parents else self.path
-        app = json.loads((self.path / "cdk.json").read_text(encoding="utf-8")).get("app", "")
+        where = self.project.relative_to(REPO_ROOT).as_posix() if REPO_ROOT in self.project.parents else self.project
+        cdk_json = self.project / "cdk.json"
+        if not cdk_json.is_file():
+            return f"Checking your {label} work in {where}\n"
+        app = json.loads(cdk_json.read_text(encoding="utf-8")).get("app", "")
         return f"Checking your {label} project in {where} (cdk app: {app})\n"
 
     def check_command(self, task: Task) -> list[str]:
@@ -110,12 +125,20 @@ class Workspace:
         env = dict(os.environ)
         env.update(
             {
-                "LABS_WORKSPACE": str(self.path),
+                "LABS_WORKSPACE": str(self.project),
                 "LABS_LANGUAGE": self.language,
                 "LABS_LESSON": self.lesson.id,
                 "PYTHONPATH": os.pathsep.join(filter(None, [str(REPO_ROOT), env.get("PYTHONPATH")])),
                 "PATH": os.pathsep.join(
-                    [str(REPO_ROOT / "node_modules" / ".bin"), str(Path(sys.executable).parent), env["PATH"]]
+                    [
+                        # The project's own tools first: its virtual environment (made by `cdk init`)...
+                        str(self.project / ".venv" / ("Scripts" if os.name == "nt" else "bin")),
+                        # ...and its npm packages, then the repo's pinned CDK CLI, Deno and Python.
+                        str(self.project / "node_modules" / ".bin"),
+                        str(REPO_ROOT / "node_modules" / ".bin"),
+                        str(Path(sys.executable).parent),
+                        env["PATH"],
+                    ]
                 ),
                 "CDK_DISABLE_CLI_TELEMETRY": "true",
                 "FORCE_COLOR": "0",

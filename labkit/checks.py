@@ -117,6 +117,7 @@ class Context:
         The check never touches the learner's cdk.out, so it can tell whether they ran
         `cdk synth` themselves (see ``learner_synthesised``).
         """
+        self.project_exists()
         outdir = self.workspace / ".labs" / "cdk.out"
         report = outdir / "validation-report.json"
         if report.exists():
@@ -138,12 +139,10 @@ class Context:
 
     def source_changed_at(self) -> float:
         """When the learner last saved any code file in their project."""
-        times = [
-            path.stat().st_mtime
-            for path in self.workspace.rglob("*")
-            if path.suffix in {".py", ".ts"}
-            and not {".labs", "cdk.out", "node_modules", "__pycache__"} & set(path.relative_to(self.workspace).parts)
-        ]
+        times = []
+        for folder, dirs, names in os.walk(self.workspace):
+            dirs[:] = [d for d in dirs if d not in {"cdk.out", "node_modules", "__pycache__"} and not d.startswith(".")]
+            times += [os.stat(os.path.join(folder, n)).st_mtime for n in names if n.endswith((".py", ".ts"))]
         return max(times, default=0.0)
 
     def learner_synthesised(self, stack: str) -> None:
@@ -155,13 +154,22 @@ class Context:
             fail("You've changed your code since you last ran `cdk synth`. Run it again in the terminal.")
 
     def run_tests(self) -> tuple[bool, str]:
-        if self.language == "python":
-            command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"]
+        """Run the project's own tests the way the learner does."""
+        if (self.workspace / "package.json").is_file():
+            command = ["npm.cmd" if os.name == "nt" else "npm", "test"]
+        elif self.language == "python":
+            venv = self.workspace / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+            command = [str(venv) if venv.exists() else sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
         else:
             deno = REPO_ROOT / "node_modules" / ".bin" / ("deno.exe" if os.name == "nt" else "deno")
             command = [str(deno), "test", "-A", "--no-check", "test/"]
         result = subprocess.run(command, cwd=self.workspace, capture_output=True, text=True, timeout=600)
         return result.returncode == 0, (result.stdout + result.stderr).strip()
+
+    def project_exists(self) -> None:
+        """Fail unless the learner has created the CDK project (with `cdk init`)."""
+        if not (self.workspace / "cdk.json").is_file():
+            fail(f"There's no CDK project in {self.workspace.name}/ yet. Follow the steps to run `cdk init` there.")
 
 
 # AWS helpers. boto3 uses the same credentials as the CDK CLI.
