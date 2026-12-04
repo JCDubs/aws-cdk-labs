@@ -7,5 +7,5 @@ Public lessons that mirror AWS labs with the AWS CDK and CI instead of console c
 - Never put credentials, account IDs or personal details in notebooks, outputs or docs. Commit notebooks without outputs.
 - The Python and TypeScript notebooks must stay in step: same sections, headings, stacks and explanations.
 - `./start.sh` runs the site locally. `portal/` is a JupyterLab server extension; `labkit/` holds the helpers both languages import.
-- Before committing, run: `uv run ruff check . && uv run ruff format --check . && npx deno fmt --check && npx deno lint && uv run python scripts/check_lessons.py && uv run pytest && uv run python scripts/run_notebooks.py`.
+- Before committing, run: `uv run ruff check . && uv run ruff format --check . && npx deno fmt && git diff --exit-code && npx deno lint && uv run python scripts/check_lessons.py && uv run pytest && uv run python scripts/run_notebooks.py`.
 - This repo is public. Lesson ideas and the backlog live elsewhere and are not copied here.

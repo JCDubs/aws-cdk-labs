@@ -73,7 +73,7 @@ Before opening a pull request:
 ```bash
 uv run python scripts/check_lessons.py          # structure, metadata, no outputs
 uv run ruff check .                             # Python, notebooks included
-npx deno lint labkit                            # TypeScript helpers
+npx deno fmt && npx deno lint                   # TypeScript helpers and notebooks
 uv run pytest                                   # portal tests
 uv run python scripts/run_notebooks.py lessons/<NN>-<slug>   # offline run, both languages
 ```

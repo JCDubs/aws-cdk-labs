@@ -31,7 +31,10 @@ jobs:
           uv run ruff format --check .
       - name: Lint TypeScript and notebooks
         run: |
-          npx deno fmt --check
+          # `deno fmt --check` misreports notebooks that are already formatted,
+          # so format and fail on any resulting change instead.
+          npx deno fmt
+          git diff --exit-code
           npx deno lint
           npx deno check labkit/mod.ts
       - name: Check lesson structure
