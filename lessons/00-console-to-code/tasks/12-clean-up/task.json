@@ -1,0 +1,23 @@
+{
+  "title": "Clean up",
+  "kind": "aws",
+  "files": {
+    "python": [
+      "hello_cdk/hello_cdk_stack.py"
+    ],
+    "typescript": [
+      "lib/hello-cdk-stack.ts"
+    ]
+  },
+  "actions": [
+    {
+      "id": "destroy",
+      "label": "Destroy (cdk destroy)",
+      "args": [
+        "destroy",
+        "HelloCdk-{Language}",
+        "--force"
+      ]
+    }
+  ]
+}

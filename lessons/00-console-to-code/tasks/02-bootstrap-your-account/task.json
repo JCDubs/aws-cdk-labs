@@ -1,0 +1,22 @@
+{
+  "title": "Bootstrap your account",
+  "kind": "aws",
+  "localOnly": true,
+  "files": {
+    "python": [
+      "app.py"
+    ],
+    "typescript": [
+      "bin/app.ts"
+    ]
+  },
+  "actions": [
+    {
+      "id": "bootstrap",
+      "label": "Bootstrap (cdk bootstrap)",
+      "args": [
+        "bootstrap"
+      ]
+    }
+  ]
+}

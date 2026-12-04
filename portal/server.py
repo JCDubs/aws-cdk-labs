@@ -1,0 +1,244 @@
+"""The local lessons web app: home page, lab page and the API behind them.
+
+Security model: it binds to 127.0.0.1 only and every request needs a session
+cookie that the launcher's one-time ``?token=`` link sets. The cookie is
+``SameSite=Strict``, so other websites can't drive the API (which runs code),
+and the Host header must be localhost, which blocks DNS rebinding.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hmac
+import json
+import os
+import secrets
+from pathlib import Path
+
+import markdown
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from starlette.applications import Starlette
+from starlette.middleware import Middleware
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request
+from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, StreamingResponse
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
+
+from . import credentials, lessons
+from .workspace import REPO_ROOT, WORKSPACES, Workspace, WorkspaceError, stream
+
+HERE = Path(__file__).parent
+COOKIE = "labs_session"
+RESULT_MARKER = "##LABS-RESULT##"
+TEMPLATES = Environment(loader=FileSystemLoader(HERE / "templates"), autoescape=select_autoescape(["html"]))
+MARKDOWN_EXTENSIONS = ["fenced_code", "tables", "sane_lists", "md_in_html"]
+
+
+def render_markdown(text: str) -> str:
+    return markdown.markdown(text, extensions=MARKDOWN_EXTENSIONS)
+
+
+class Guard(BaseHTTPMiddleware):
+    def __init__(self, app, token: str, port_hosts: set[str]):
+        super().__init__(app)
+        self.token = token
+        self.hosts = port_hosts
+
+    async def dispatch(self, request: Request, call_next):
+        host = request.headers.get("host", "")
+        if self.hosts and host not in self.hosts:
+            return PlainTextResponse("Unexpected host", status_code=400)
+        offered = request.query_params.get("token")
+        if offered is not None:
+            if not hmac.compare_digest(offered, self.token):
+                return PlainTextResponse("That link has an old token. Use the link the start script printed.", 403)
+            response = RedirectResponse(request.url.path, status_code=303)
+            response.set_cookie(COOKIE, self.token, httponly=True, samesite="strict")
+            return response
+        if not hmac.compare_digest(request.cookies.get(COOKIE, ""), self.token):
+            return PlainTextResponse(
+                "Open the lessons with the link the start script printed in your terminal.", status_code=403
+            )
+        return await call_next(request)
+
+
+class Portal:
+    def __init__(self, root: Path = REPO_ROOT, workspaces: Path = WORKSPACES):
+        self.root = root
+        self.workspaces = workspaces
+        self.locks: dict[tuple[str, str], asyncio.Lock] = {}
+
+    # Helpers
+
+    def lesson(self, request: Request) -> lessons.Lesson:
+        lesson_id = request.path_params["lesson"]
+        path = lessons.lessons_root(self.root) / lesson_id
+        if not lessons.DIR_PATTERN.match(lesson_id) or not (path / "lesson.json").is_file():
+            raise LookupError(f"No lesson called {lesson_id}")
+        return lessons.load_lesson(path)
+
+    def language(self, request: Request) -> str:
+        language = request.query_params.get("language", "python")
+        if language not in lessons.LANGUAGES:
+            raise LookupError(f"Unknown language {language}")
+        return language
+
+    def workspace(self, request: Request) -> Workspace:
+        return Workspace(self.lesson(request), self.language(request), self.workspaces).ensure()
+
+    def task(self, request: Request) -> lessons.Task:
+        try:
+            return self.lesson(request).task(request.path_params["task"])
+        except KeyError:
+            raise LookupError(f"No task called {request.path_params['task']}") from None
+
+    def lock(self, workspace: Workspace) -> asyncio.Lock:
+        return self.locks.setdefault((workspace.lesson.id, workspace.language), asyncio.Lock())
+
+    # Pages
+
+    async def home(self, request: Request):
+        all_lessons = lessons.discover(self.root)
+        tracks: dict[str, list[lessons.Lesson]] = {}
+        for lesson in all_lessons:
+            tracks.setdefault(lesson.track, []).append(lesson)
+        page = TEMPLATES.get_template("home.html").render(
+            tracks=tracks, lesson_count=len(all_lessons), creds=credentials.summarise()
+        )
+        return HTMLResponse(page)
+
+    async def lesson_page(self, request: Request):
+        lesson = self.lesson(request)
+        config = {
+            "lesson": lesson.id,
+            "languages": {key: value["label"] for key, value in lessons.LANGUAGES.items()},
+            "editorLanguages": {key: value["editor"] for key, value in lessons.LANGUAGES.items()},
+        }
+        page = TEMPLATES.get_template("lesson.html").render(
+            lesson=lesson,
+            config=json.dumps(config),
+            creds=credentials.summarise(),
+        )
+        return HTMLResponse(page)
+
+    # API
+
+    async def state(self, request: Request):
+        workspace = self.workspace(request)
+        progress = workspace.progress()
+        return JSONResponse(
+            {
+                "files": workspace.files(),
+                "tasks": [
+                    {
+                        "id": task.id,
+                        "title": task.title,
+                        "kind": task.kind,
+                        "optional": task.optional,
+                        "localOnly": task.local_only,
+                        "files": task.files[workspace.language],
+                        "actions": [{"id": a.id, "label": a.label, "needsAws": a.needs_aws} for a in task.actions],
+                        "done": bool(progress.get(task.id)),
+                        "hasSolution": bool(task.solution_files(workspace.language)),
+                    }
+                    for task in workspace.lesson.tasks
+                ],
+            }
+        )
+
+    async def instructions(self, request: Request):
+        task = self.task(request)
+        return JSONResponse({"html": render_markdown(task.instructions(self.language(request)))})
+
+    async def read_file(self, request: Request):
+        workspace = self.workspace(request)
+        return JSONResponse({"content": workspace.read(request.query_params["path"])})
+
+    async def write_file(self, request: Request):
+        workspace = self.workspace(request)
+        body = await request.json()
+        workspace.write(request.query_params["path"], str(body["content"]))
+        return JSONResponse({"saved": True})
+
+    async def solution(self, request: Request):
+        task = self.task(request)
+        return JSONResponse({"files": task.solution_files(self.language(request))})
+
+    async def reset(self, request: Request):
+        workspace = self.workspace(request)
+        async with self.lock(workspace):
+            workspace.reset()
+        return JSONResponse({"reset": True})
+
+    async def run_action(self, request: Request):
+        workspace = self.workspace(request)
+        task = self.task(request)
+        action = next((a for a in task.actions if a.id == request.path_params["action"]), None)
+        if action is None:
+            raise LookupError("No such button on this task")
+        return self._stream(workspace, workspace.action_command(action))
+
+    async def check(self, request: Request):
+        workspace = self.workspace(request)
+        task = self.task(request)
+
+        def on_result(line: str) -> None:
+            result = json.loads(line.removeprefix(RESULT_MARKER))
+            workspace.mark(task.id, bool(result.get("passed")))
+
+        return self._stream(workspace, workspace.check_command(task), on_result=on_result)
+
+    def _stream(self, workspace: Workspace, command: list[str], on_result=None):
+        lock = self.lock(workspace)
+        if lock.locked():
+            return PlainTextResponse("Something is already running for this lesson. Wait for it to finish.", 409)
+
+        async def body():
+            async with lock:
+                async for line in stream(command, workspace.path, workspace.environment()):
+                    if line.startswith(RESULT_MARKER) and on_result:
+                        on_result(line)
+                    yield line
+
+        return StreamingResponse(body(), media_type="text/plain; charset=utf-8")
+
+
+def create_app(
+    token: str | None = None, port: int | None = None, root: Path = REPO_ROOT, workspaces: Path = WORKSPACES
+):
+    token = token or os.environ.get("LABS_TOKEN") or secrets.token_urlsafe(24)
+    portal = Portal(root, workspaces)
+    hosts = {f"127.0.0.1:{port}", f"localhost:{port}"} if port else set()
+
+    def guarded(handler):
+        async def wrapped(request: Request):
+            try:
+                return await handler(request)
+            except LookupError as error:
+                return JSONResponse({"error": str(error)}, status_code=404)
+            except WorkspaceError as error:
+                return JSONResponse({"error": str(error)}, status_code=400)
+
+        return wrapped
+
+    api = "/api/lessons/{lesson}"
+    routes = [
+        Route("/", guarded(portal.home)),
+        Route("/lesson/{lesson}", guarded(portal.lesson_page)),
+        Route(f"{api}/state", guarded(portal.state)),
+        Route(f"{api}/file", guarded(portal.read_file), methods=["GET"]),
+        Route(f"{api}/file", guarded(portal.write_file), methods=["PUT"]),
+        Route(f"{api}/reset", guarded(portal.reset), methods=["POST"]),
+        Route(f"{api}/tasks/{{task}}", guarded(portal.instructions)),
+        Route(f"{api}/tasks/{{task}}/solution", guarded(portal.solution)),
+        Route(f"{api}/tasks/{{task}}/check", guarded(portal.check), methods=["POST"]),
+        Route(f"{api}/tasks/{{task}}/actions/{{action}}", guarded(portal.run_action), methods=["POST"]),
+        Mount("/static", StaticFiles(directory=HERE / "static"), name="static"),
+        Mount(
+            "/vendor/monaco", StaticFiles(directory=root / "node_modules" / "monaco-editor" / "min", check_dir=False)
+        ),
+    ]
+    app = Starlette(routes=routes, middleware=[Middleware(Guard, token=token, port_hosts=hosts)])
+    app.state.token = token
+    return app

@@ -1,0 +1,22 @@
+{
+  "title": "Fix what cdk-nag found",
+  "kind": "code",
+  "files": {
+    "python": [
+      "hello_cdk/hello_cdk_stack.py"
+    ],
+    "typescript": [
+      "lib/hello-cdk-stack.ts"
+    ]
+  },
+  "actions": [
+    {
+      "id": "synth",
+      "label": "Synthesise (cdk synth)",
+      "args": [
+        "synth"
+      ],
+      "needsAws": false
+    }
+  ]
+}

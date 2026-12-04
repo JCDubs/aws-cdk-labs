@@ -4,26 +4,32 @@ Every lesson in this repo follows these rules. They keep the lessons consistent 
 
 ## 1. A lesson mirrors a real AWS lab
 
-- Name the AWS lab, workshop or tutorial it mirrors in `lesson.json` (`sourceLabs`, with URLs) and in the first notebook cell.
-- Re-read the source lab before writing. The lesson must reach **the same end result** the lab asks learners to verify, and say clearly where it differs and why (usually a table in the first cell).
+- Name the AWS lab, workshop or tutorial it mirrors in `lesson.json` (`sourceLabs`, with URLs) and in the first task's instructions.
+- Re-read the source lab before writing. The lesson must reach **the same end result** the lab asks learners to verify, and say clearly where it differs and why.
 - Link to AWS content; never copy it.
 
 ## 2. Files
 
 ```text
 lessons/<NN>-<slug>/
-  lesson.json        # required, see below
-  README.md          # required, see section 3
-  python.ipynb       # required, kernel "python3"
-  typescript.ipynb   # required, kernel "deno"
-  images/            # optional, referenced from README.md
-  <other files>      # optional, e.g. Lambda source the notebooks bundle
+  lesson.json              # required, see below
+  README.md                # required, see section 3
+  project/
+    python/                # the starter CDK app (cdk.json, app.py, a package, tests/)
+    typescript/            # the same in TypeScript (cdk.json, bin/app.ts, lib/, test/)
+  tasks/
+    <NN>-<slug>/
+      task.json            # required, see section 4
+      instructions.md      # required
+      check.py             # required
+      solution/python/     # required for code tasks: finished files, paths as in the project
+      solution/typescript/
+  images/                  # optional, referenced from README.md
 ```
 
-- Start a lesson with `uv run python scripts/new_lesson.py <number> <slug> --title "..." --track "..."`. It creates this layout with the standard opening and closing cells.
-- `NN` is the backlog number, zero-padded (`07-eventbridge-in-cdk`). The slug is lower-case words joined by hyphens.
-- Notebooks are committed **without outputs** (`scripts/check_lessons.py` enforces this).
-- Everything generated goes under the lesson's `cdk.out/` directory, which git ignores: assemblies in `cdk.out/<language>[-<purpose>]` and stack outputs in `cdk.out/outputs-<language>.json`, so the two notebooks never collide.
+- Start a lesson with `uv run python scripts/new_lesson.py <number> <slug> --title "..." --track "..."`. It creates this layout with starter projects and a code, deploy, lab check and clean-up task.
+- `NN` is the backlog number, zero-padded (`07-eventbridge-in-cdk`); tasks are numbered from `01` in the order the learner does them. Slugs are lower-case words joined by hyphens.
+- The learner's copy lives in `workspace/<lesson>/<language>/` (git ignores it). Never commit generated files (`cdk.out/`, `__pycache__/`).
 
 `lesson.json`:
 
@@ -44,38 +50,82 @@ lessons/<NN>-<slug>/
 }
 ```
 
-A lesson is `draft` until it has been run end to end against a real account (`--mode full`) and reviewed.
+A lesson is `draft` until it has been run end to end against a real account (`scripts/run_lessons.py --mode full`) and reviewed.
 
 ## 3. README.md
 
-Sections, in this order: **What you'll build**, **How the lesson is laid out** (a table of notebook sections, marking which need AWS), **Before you start** (prerequisite lessons and anything beyond the repo's list), **Run it**, **Cost and clean-up**, **Next**. Write in British English, second person, short sentences.
+Sections, in this order: **What you'll build**, **How the lesson is laid out** (a table of tasks, marking which need AWS), **Before you start** (prerequisite lessons and anything beyond the repo's list), **Run it**, **Cost and clean-up**, **Next**. Write in British English, second person, short sentences.
 
-## 4. Notebooks
+## 4. Tasks
 
-- **Same lesson, two languages.** Python and TypeScript notebooks have the same sections, headings, stacks, construct IDs and explanations. Only the code (and language-specific notes) differ. Stack names end in `-Python` / `-TypeScript` so both can be deployed at once.
-- **First cells:** title and the lab comparison table, then "Before you start" (credentials), then imports.
-- **Credentials:** never ask for or handle keys. Call `labkit.whoami()` / `whoami()` in the first AWS section.
-- **Define the app in cells**, synthesise with `app.synth()` into `cdk.out/<language>`, and deploy that assembly with `labkit.cdk(..., app=...)`. Pass `context=labkit.recommended_context()` to every `App`. Keep stacks environment-agnostic.
-- **Tests:** assertion tests with `Template.from_stack` / `Template.fromStack` on the resources that matter, before any deploy.
-- **cdk-nag:** register `AwsSolutionsChecks` through `Validations.of(app).add_plugins(...)` (cdk-nag v3). Fix findings properly; acknowledge the rest with `Validations.of(construct).acknowledge(...)` and a specific reason. Never acknowledge at app level.
-- **Lab check:** an automated check of the lab's expected result that raises/throws on failure. It runs after deploy and again after any change.
-- **Clean-up:** the last AWS section destroys everything the lesson deployed. Explain any `RemovalPolicy` choices.
-- **Tags:** tag every cell that calls AWS `needs-aws`. Tag cells that must never run in CI (IAM trust changes, anything interactive) `local-only` as well.
-- **Offline first:** with `needs-aws` cells skipped, the notebook must still run top to bottom (that's the `ci` workflow).
-- `--require-approval never` and `destroy --force` are fine in notebooks, because a notebook can't answer prompts; say so the first time.
-- Lambda runtimes: the newest *generally available* runtime. If cdk-nag's L1 rule wants a preview runtime, acknowledge it with that reason.
-- Use CDK L2 constructs where they exist. If only an alpha module or L1 `Cfn*` resource exists, say so in the notebook.
+The learner writes the code. Each task is one step they can finish and check in a few minutes.
 
-## 5. Checks
+`task.json`:
 
-Before opening a pull request:
-
-```bash
-uv run python scripts/check_lessons.py          # structure, metadata, no outputs
-uv run ruff check .                             # Python, notebooks included
-npx deno fmt && npx deno lint                   # TypeScript helpers and notebooks
-uv run pytest                                   # portal tests
-uv run python scripts/run_notebooks.py lessons/<NN>-<slug>   # offline run, both languages
+```json
+{
+  "title": "Give it a public URL",
+  "kind": "code | aws | read",
+  "files": { "python": ["hello_cdk/hello_cdk_stack.py"], "typescript": ["lib/hello-cdk-stack.ts"] },
+  "actions": [
+    { "id": "synth", "label": "Synthesise (cdk synth)", "args": ["synth"], "needsAws": false },
+    { "id": "test", "label": "Run tests", "command": "test", "needsAws": false },
+    { "id": "deploy", "label": "Deploy (cdk deploy)", "args": ["deploy", "HelloCdk-{Language}", "--require-approval", "never"] }
+  ],
+  "optional": false,
+  "localOnly": false,
+  "learnerValues": { "your-github-name": "octocat" }
+}
 ```
 
-And, when you have an AWS sandbox: `uv run python scripts/run_notebooks.py --mode full lessons/<NN>-<slug>`.
+- **`kind`:** `code` tasks have the learner write code and need a solution per language; `aws` tasks run a button and check the account; `read` tasks just explain.
+- **`files`:** the files the learner edits in this task. They open first in the editor, marked with a dot.
+- **`actions`:** buttons that run the CDK CLI (`args` after `cdk`; `{Language}` becomes `Python` or `TypeScript`) or the project's tests (`"command": "test"`). Set `needsAws: false` on anything that works offline.
+- **`localOnly`:** the task changes account-wide settings (bootstrapping, IAM trust for CI), so the `lab-check` workflow skips it.
+- **`learnerValues`:** placeholders in the solution the learner must replace with their own values, and what the lesson runner uses instead.
+
+`instructions.md` tells the learner **what to write, where, and why**: show the code, then explain each part. Put language-specific text in `::: python` and `::: typescript` blocks; everything else is shared. End by saying which button to press, then **Check**.
+
+`check.py` decides whether the task is done:
+
+```python
+from labkit.checks import fail, run
+
+
+@run
+def check(ctx):
+    app = ctx.synth()
+    urls = app.resources("AWS::Lambda::Url", stack=ctx.stack_name("HelloCdk"))
+    if not urls:
+        fail("There's no function URL yet. Call add_function_url / addFunctionUrl on your function.")
+    return "Your function has a public URL."
+```
+
+- **Check the result, not the code.** Look at the synthesised templates (`ctx.synth()`), the learner's tests (`ctx.run_tests()`) or the deployed stack (`describe_stack`, `stack_outputs`, `http_get`), so one check works for both languages and any correct answer passes. Read source files only for things a template can't show.
+- **Fail with a next step.** Every `fail()` message says what's missing and how to fix it, in one or two sentences.
+- **Call `identity()` before any AWS call.** It gives a sign-in hint when credentials have expired, and it's where offline runs stop.
+- Each code check must **fail on the state before its solution** and **pass with it**: `scripts/run_lessons.py` enforces both.
+
+## 5. What every lesson teaches
+
+- **Same lesson, two languages.** Same tasks, construct IDs, stacks and explanations. Stack names end in `-Python` / `-TypeScript` so both can be deployed at once. Keep stacks environment-agnostic.
+- **Credentials:** never ask for or handle keys. The CDK CLI and checks use the credentials the start script was given.
+- **Tests:** a task where the learner writes assertion tests with `Template.from_stack` / `Template.fromStack`, before any deploy.
+- **cdk-nag:** `AwsSolutionsChecks` registered in the app file through `Validations.of(app).add_plugins(...)` (cdk-nag v3). Fix findings properly; acknowledge the rest with `Validations.of(construct).acknowledge(...)` and a specific reason. Never acknowledge at app level.
+- **Lab check:** a task whose check calls what was deployed and verifies the lab's expected result.
+- **Clean-up:** the last task destroys everything the lesson deployed. Explain any `RemovalPolicy` choices.
+- `--require-approval never` and `destroy --force` are fine in buttons, because the lab can't answer prompts; say so the first time.
+- Lambda runtimes: the newest *generally available* runtime. If cdk-nag's L1 rule wants a preview runtime, acknowledge it with that reason.
+- Use CDK L2 constructs where they exist. If only an alpha module or L1 `Cfn*` resource exists, say so in the instructions.
+
+## 6. Checks before a pull request
+
+```bash
+uv run ruff check . && uv run ruff format --check .
+npx deno fmt --check && npx deno lint
+uv run python scripts/check_lessons.py                        # structure and metadata
+uv run pytest                                                 # server and launcher tests
+uv run python scripts/run_lessons.py --lesson <NN>-<slug>     # every check, offline, both languages
+```
+
+And, when you have an AWS sandbox: `uv run python scripts/run_lessons.py --mode full --lesson <NN>-<slug>`. Then open the lesson with `./start.sh` and do it once as a learner.

@@ -1,0 +1,107 @@
+import shutil
+from pathlib import Path
+
+import pytest
+from starlette.testclient import TestClient
+
+from portal.server import COOKIE, create_app
+
+ROOT = Path(__file__).resolve().parent.parent
+LESSON = "00-console-to-code"
+API = f"/api/lessons/{LESSON}"
+BASE = "http://127.0.0.1:8899"
+
+
+@pytest.fixture
+def workspaces():
+    # Inside the repo, so lesson projects resolve packages the way they do for learners.
+    path = ROOT / "workspace" / ".test-server"
+    shutil.rmtree(path, ignore_errors=True)
+    yield path
+    shutil.rmtree(path, ignore_errors=True)
+
+
+@pytest.fixture
+def anonymous(workspaces):
+    return TestClient(create_app(token="secret", port=8899, workspaces=workspaces), base_url=BASE)
+
+
+@pytest.fixture
+def client(anonymous):
+    anonymous.cookies.set(COOKIE, "secret")
+    return anonymous
+
+
+def test_needs_the_session_cookie(anonymous):
+    assert anonymous.get("/").status_code == 403
+    assert anonymous.get(f"{API}/state?language=python").status_code == 403
+
+
+def test_token_link_sets_the_cookie_and_redirects(anonymous):
+    response = anonymous.get("/?token=secret", follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/"
+    cookie = response.headers["set-cookie"]
+    assert "HttpOnly" in cookie and "SameSite=strict" in cookie
+    assert anonymous.get("/").status_code == 200
+
+
+def test_wrong_token_is_refused(anonymous):
+    assert anonymous.get("/?token=nope", follow_redirects=False).status_code == 403
+
+
+def test_other_hosts_are_refused(client):
+    assert client.get("/", headers={"host": "evil.example:8899"}).status_code == 400
+
+
+def test_home_and_lab_pages(client):
+    assert f"/lesson/{LESSON}" in client.get("/").text
+    page = client.get(f"/lesson/{LESSON}")
+    assert page.status_code == 200 and 'id="editor"' in page.text and 'id="check"' in page.text
+    assert client.get("/lesson/99-nothing").status_code == 404
+
+
+def test_state_lists_tasks_and_files(client):
+    state = client.get(f"{API}/state?language=python").json()
+    assert "hello_cdk/hello_cdk_stack.py" in state["files"]
+    assert state["tasks"][0]["id"].startswith("01-")
+    assert not any(task["done"] for task in state["tasks"])
+
+
+def test_instructions_are_rendered_for_one_language(client):
+    html = client.get(f"{API}/tasks/03-define-the-function?language=typescript").json()["html"]
+    assert "lib/hello-cdk-stack.ts" in html and "hello_cdk_stack.py" not in html
+
+
+def test_files_round_trip(client):
+    path = "hello_cdk/hello_cdk_stack.py"
+    client.get(f"{API}/state?language=python")
+    assert client.put(f"{API}/file?language=python&path={path}", json={"content": "# mine\n"}).status_code == 200
+    assert client.get(f"{API}/file?language=python&path={path}").json()["content"] == "# mine\n"
+    client.post(f"{API}/reset?language=python")
+    assert "# mine" not in client.get(f"{API}/file?language=python&path={path}").json()["content"]
+
+
+@pytest.mark.parametrize("path", ["../../../pyproject.toml", "/etc/passwd.txt", "cdk.out/x.json", "app.sh"])
+def test_files_outside_the_project_are_refused(client, path):
+    client.get(f"{API}/state?language=python")
+    assert client.get(f"{API}/file?language=python", params={"path": path}).status_code == 400
+    assert client.put(f"{API}/file?language=python", params={"path": path}, json={"content": "x"}).status_code == 400
+
+
+def test_unknown_language_and_task(client):
+    assert client.get(f"{API}/state?language=cobol").status_code == 404
+    assert client.get(f"{API}/tasks/99-nope?language=python").status_code == 404
+
+
+def test_check_fails_on_the_starter_then_passes_with_the_solution(client):
+    task = "03-define-the-function"
+    output = client.post(f"{API}/tasks/{task}/check?language=python").text
+    assert '##LABS-RESULT## {"passed": false' in output
+    for path, content in client.get(f"{API}/tasks/{task}/solution?language=python").json()["files"].items():
+        client.put(f"{API}/file?language=python", params={"path": path}, json={"content": content})
+    output = client.post(f"{API}/tasks/{task}/check?language=python").text
+    assert '##LABS-RESULT## {"passed": true' in output
+    assert output.rstrip().endswith("##LABS-EXIT## 0")
+    done = {t["id"]: t["done"] for t in client.get(f"{API}/state?language=python").json()["tasks"]}
+    assert done[task] is True

@@ -10,13 +10,13 @@ need node "Install Node.js 22 or later: https://nodejs.org/"
 need npm  "It ships with Node.js."
 need uv   "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
 
-# Node side: CDK CLI, Deno (the TypeScript kernel), aws-cdk-lib for TypeScript.
+# Node side: CDK CLI, Deno (runs the TypeScript projects), aws-cdk-lib for TypeScript, the code editor.
 if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
   echo "Installing Node packages..."
   npm ci --no-audit --no-fund
 fi
 
-# Python side: JupyterLab, aws-cdk-lib for Python, the portal.
+# Python side: the lab server, aws-cdk-lib for Python, boto3 for the checks.
 uv sync --frozen --quiet
 
 exec uv run --frozen labs "$@"

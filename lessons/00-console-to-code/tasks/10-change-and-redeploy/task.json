@@ -1,0 +1,32 @@
+{
+  "title": "Change it, diff it, ship it",
+  "kind": "code",
+  "files": {
+    "python": [
+      "hello_cdk/hello_cdk_stack.py"
+    ],
+    "typescript": [
+      "lib/hello-cdk-stack.ts"
+    ]
+  },
+  "actions": [
+    {
+      "id": "diff",
+      "label": "Preview changes (cdk diff)",
+      "args": [
+        "diff",
+        "HelloCdk-{Language}"
+      ]
+    },
+    {
+      "id": "deploy",
+      "label": "Deploy (cdk deploy)",
+      "args": [
+        "deploy",
+        "HelloCdk-{Language}",
+        "--require-approval",
+        "never"
+      ]
+    }
+  ]
+}

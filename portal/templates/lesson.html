@@ -1,41 +1,86 @@
-{% extends "base.html" %}
-{% block title %}{{ lesson.title }} · AWS CDK Labs{% endblock %}
-{% block content %}
-<p class="crumbs"><a href="{{ url('labs') }}">Lessons</a> / {{ lesson.track }}</p>
-<section class="lesson-head">
-  <p class="eyebrow">Lesson {{ lesson.number }}{% if lesson.status == "draft" %} · Draft{% endif %}</p>
-  <h1>{{ lesson.emoji }} {{ lesson.title }}</h1>
-  <p class="lede">{{ lesson.summary }}</p>
-  <p class="meta">
-    <span class="pill">{{ lesson.difficulty }}</span>
-    <span class="pill">{{ lesson.duration }}</span>
-  </p>
-</section>
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ lesson.title }} · AWS CDK Labs</title>
+  <link rel="stylesheet" href="/static/lab.css">
+  <link rel="stylesheet" data-name="vs/editor/editor.main" href="/vendor/monaco/vs/editor/editor.main.css">
+</head>
+<body class="lab-page">
+  <header class="labbar">
+    <a class="brand" href="/"><span class="brand-mark">&lt;/&gt;</span> AWS CDK Labs</a>
+    <span class="labbar-title">Lesson {{ lesson.number }}: {{ lesson.title }}</span>
+    <div class="labbar-tools">
+      <label class="lang-switch">
+        <span>Language</span>
+        <select id="language" aria-label="Language">
+          <option value="python">Python</option>
+          <option value="typescript">TypeScript</option>
+        </select>
+      </label>
+      <button id="reset" class="ghost" type="button" title="Start this lesson again from the starter project">Start again</button>
+      <a class="ghost" href="/">All lessons</a>
+    </div>
+  </header>
 
-<section class="choose" aria-labelledby="choose-heading">
-  <h2 id="choose-heading">Choose your language</h2>
-  <div class="choices">
-    {% for language in lesson.available_languages() %}
-    <a class="choice choice-{{ language }}" href="{{ url('lab/tree/lessons', lesson.id, language ~ '.ipynb') }}">
-      <span class="choice-label">{{ languages[language].label }}</span>
-      <span class="choice-hint">Open the {{ languages[language].label }} notebook in JupyterLab</span>
-    </a>
-    {% endfor %}
-  </div>
-</section>
+  <div class="lab" id="lab">
+    <aside class="pane left" id="left">
+      <section class="intro">
+        <p class="eyebrow">{{ lesson.track }} · {{ lesson.difficulty }} · {{ lesson.duration }}</p>
+        <h1>{{ lesson.emoji }} {{ lesson.title }}</h1>
+        <p>{{ lesson.summary }}</p>
+        <details>
+          <summary>What you'll learn</summary>
+          <ul>{% for outcome in lesson.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul>
+          <p class="source">Based on:
+            {% for lab in lesson.source_labs %}<a href="{{ lab.url }}" target="_blank" rel="noopener">{{ lab.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+          </p>
+        </details>
+      </section>
 
-<div class="lesson-body">
-  <article class="readme">{{ readme | safe }}</article>
-  <div class="side">
-    <aside class="facts">
-      <h2>Based on</h2>
-      <ul>{% for lab in lesson.source_labs %}<li><a href="{{ lab.url }}" target="_blank" rel="noopener">{{ lab.title }}</a></li>{% endfor %}</ul>
-      <h2>You will</h2>
-      <ul>{% for outcome in lesson.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul>
-      <h2>Services and constructs</h2>
-      <p class="tags">{% for service in lesson.services %}<span class="tag">{{ service }}</span>{% endfor %}</p>
+      <section class="tasks-section" aria-labelledby="tasks-heading">
+        <h2 id="tasks-heading">Tasks <span id="task-progress" class="task-progress"></span></h2>
+        <ol class="tasks" id="tasks"></ol>
+      </section>
+
+      <div class="checkbar">
+        <div id="check-status" class="check-status" role="status" aria-live="polite"></div>
+        <button id="check" class="primary" type="button">Check</button>
+      </div>
     </aside>
-    {% include "_creds.html" %}
+
+    <div class="gutter gutter-v" id="gutter-v" role="separator" aria-orientation="vertical" tabindex="0"></div>
+
+    <main class="pane right" id="right">
+      <section class="instructions" id="instructions-pane">
+        <div class="task-head">
+          <span id="task-label" class="task-label"></span>
+          <span id="task-kind" class="pill"></span>
+        </div>
+        <article id="instructions" class="prose"></article>
+        <div class="task-actions" id="task-actions"></div>
+      </section>
+
+      <div class="gutter gutter-h" id="gutter-h" role="separator" aria-orientation="horizontal" tabindex="0"></div>
+
+      <section class="workbench" id="workbench">
+        <div class="tabs" id="file-tabs" role="tablist"></div>
+        <div class="editor" id="editor"></div>
+        <div class="console">
+          <div class="console-head">
+            <span>Output</span>
+            <span id="running" class="running" hidden>Running…</span>
+            <button id="clear-console" class="ghost small" type="button">Clear</button>
+          </div>
+          <pre id="console" class="console-body" aria-live="polite"></pre>
+        </div>
+      </section>
+    </main>
   </div>
-</div>
-{% endblock %}
+
+  <script>window.LAB = {{ config | safe }};</script>
+  <script src="/vendor/monaco/vs/loader.js"></script>
+  <script src="/static/lab.js"></script>
+</body>
+</html>

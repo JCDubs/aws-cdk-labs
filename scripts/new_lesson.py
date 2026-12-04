@@ -1,129 +1,30 @@
-"""Scaffold a new lesson directory that already meets the lesson standard's shape.
+"""Scaffold a new lesson that already has the lesson standard's shape.
 
   uv run python scripts/new_lesson.py 6 fan-out-sns-sqs --title "Fan-Out and Filtering with SNS and SQS"
 
-Creates lessons/<NN>-<slug>/ with lesson.json, a README with the standard
-sections, and Python and TypeScript notebooks holding the standard opening and
-closing cells. Fill in the TODOs, then run scripts/check_lessons.py.
+Creates lessons/<NN>-<slug>/ with:
+
+- lesson.json and a README with the standard sections;
+- project/python and project/typescript: empty starter CDK apps with one stack
+  (named <Prefix>-Python / <Prefix>-TypeScript) and an empty test file;
+- tasks/: a first code task, deploy, lab check and clean-up, each with
+  task.json, instructions.md and check.py, and solution folders to fill in.
+
+Fill in the TODOs, then run scripts/check_lessons.py and scripts/run_lessons.py.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-import nbformat
-from nbformat.v4 import new_code_cell, new_markdown_cell, new_notebook
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
-
-
-def md(text: str):
-    return new_markdown_cell(text.strip("\n"))
-
-
-def code(src: str, *tags: str):
-    cell = new_code_cell(src.strip("\n"))
-    if tags:
-        cell.metadata["tags"] = list(tags)
-    return cell
-
-
-def opening(number: int, title: str, language: str, other: str, stack: str) -> list:
-    return [
-        md(f"""
-# Lesson {number}: {title} ({language})
-
-TODO: one paragraph on what the learner builds, linking the source AWS lab.
-
-| The AWS lab | This lesson |
-| --- | --- |
-| TODO | TODO |
-
-The {other} notebook builds exactly the same thing, if you'd rather use that language.
-
-**Time:** TODO. **Cost:** TODO, as long as you run the clean-up section at the end.
-
-**Run the cells in order.** Cells that talk to AWS are tagged `needs-aws`; everything else works offline.
-"""),
-        md(f"""
-## Before you start
-
-Finish [lesson 0](../00-console-to-code/README.md) first: it bootstraps your account and explains \
-how the notebooks get your credentials. This notebook deploys a stack called `{stack}`.
-"""),
-    ]
-
-
-def python_notebook(number: int, title: str, stack: str) -> nbformat.NotebookNode:
-    cells = opening(number, title, "Python", "TypeScript", stack)
-    cells += [
-        code(f'''
-from pathlib import Path
-
-import aws_cdk as cdk
-from aws_cdk import Validations
-from aws_cdk.assertions import Template
-from cdk_nag import AwsSolutionsChecks
-
-import labkit
-
-STACK_NAME = "{stack}"
-ASSEMBLY_DIR = Path("cdk.out/python")
-OUTPUTS_FILE = Path("cdk.out/outputs-python.json")
-'''),
-        md("## 1. Check who you are"),
-        code("identity = labkit.whoami()", "needs-aws"),
-        md("## TODO: the lesson's sections (stack, tests, cdk-nag, synth, deploy, lab check)"),
-        md("## Clean up\n\nTODO: what gets deleted, and any `RemovalPolicy` choices."),
-        code('labkit.cdk("destroy", STACK_NAME, "--force", app=ASSEMBLY_DIR)', "needs-aws"),
-        md("## What you learned\n\nTODO"),
-    ]
-    nb = new_notebook(cells=cells)
-    nb.metadata["kernelspec"] = {
-        "name": "python3",
-        "display_name": "Python 3 (ipykernel)",
-        "language": "python",
-    }
-    nb.metadata["language_info"] = {"name": "python"}
-    return nb
-
-
-def typescript_notebook(number: int, title: str, stack: str) -> nbformat.NotebookNode:
-    cells = opening(number, title, "TypeScript", "Python", stack)
-    cells += [
-        code(f'''
-import * as cdk from "aws-cdk-lib";
-import {{ Validations }} from "aws-cdk-lib";
-import {{ Template }} from "aws-cdk-lib/assertions";
-import {{ AwsSolutionsChecks }} from "cdk-nag";
-import {{ Construct }} from "constructs";
-
-import {{ cdk as cdkCli, readOutputs, recommendedContext, whoami }} from "../../labkit/mod.ts";
-
-const STACK_NAME = "{stack}";
-const ASSEMBLY_DIR = "cdk.out/typescript";
-const OUTPUTS_FILE = "cdk.out/outputs-typescript.json";
-'''),
-        md("## 1. Check who you are"),
-        code("const identity = await whoami();", "needs-aws"),
-        md("## TODO: the lesson's sections (stack, tests, cdk-nag, synth, deploy, lab check)"),
-        md("## Clean up\n\nTODO: what gets deleted, and any `RemovalPolicy` choices."),
-        code('await cdkCli(["destroy", STACK_NAME, "--force"], { app: ASSEMBLY_DIR });', "needs-aws"),
-        md("## What you learned\n\nTODO"),
-    ]
-    nb = new_notebook(cells=cells)
-    nb.metadata["kernelspec"] = {"name": "deno", "display_name": "TypeScript (Deno)", "language": "typescript"}
-    nb.metadata["language_info"] = {
-        "name": "typescript",
-        "file_extension": ".ts",
-        "mimetype": "text/x.typescript",
-    }
-    return nb
-
+REFERENCE = REPO_ROOT / "lessons" / "00-console-to-code"
 
 README = """# Lesson {number}: {title}
 
@@ -135,11 +36,14 @@ TODO
 
 ## How the lesson is laid out
 
-| Section | What happens | Needs AWS? |
+Pick **Python** or **TypeScript** at the top of the lab page. Both build the same stacks, in the same order.
+
+| Task | What you do | Needs AWS? |
 | --- | --- | --- |
-| 1. Check who you are | Prints the account, identity and Region you'll deploy to | Yes |
-| TODO | TODO | |
-| Clean up | `cdk destroy` | Yes |
+| 1. TODO | TODO | |
+| TODO | Deploy | Yes |
+| TODO | The lab check calls what you deployed | Yes |
+| TODO | Clean up with `cdk destroy` | Yes |
 
 ## Before you start
 
@@ -149,7 +53,7 @@ TODO
 ## Run it
 
 From the repo root, run `./start.sh --profile <your-profile> --region <your-region>`,
-open **Lesson {number}** and choose a language.
+open **Lesson {number}**, choose a language and start with task 1.
 
 ## Cost and clean-up
 
@@ -160,6 +64,129 @@ TODO
 TODO
 """
 
+PY_APP = '''#!/usr/bin/env python3
+"""The CDK app: it creates the stacks and synthesises them when the CLI runs it."""
+
+import aws_cdk as cdk
+from cdk_nag import AwsSolutionsChecks
+
+from {package}.{module} import {cls}
+
+app = cdk.App()
+{cls}(app, "{prefix}-Python")
+
+# Check every stack against the AWS Solutions rules when the app synthesises
+cdk.Validations.of(app).add_plugins(AwsSolutionsChecks(app))
+
+app.synth()
+'''
+
+PY_STACK = """from aws_cdk import Stack
+from constructs import Construct
+
+
+class {cls}(Stack):
+    def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
+        super().__init__(scope, construct_id, **kwargs)
+
+        # Your resources go here.
+"""
+
+TS_APP = """import * as cdk from "aws-cdk-lib";
+import {{ AwsSolutionsChecks }} from "cdk-nag";
+import {{ {cls} }} from "../lib/{slug}-stack.ts";
+
+const app = new cdk.App();
+new {cls}(app, "{prefix}-TypeScript");
+
+// Check every stack against the AWS Solutions rules when the app synthesises
+cdk.Validations.of(app).addPlugins(new AwsSolutionsChecks(app));
+
+app.synth();
+"""
+
+TS_STACK = """import * as cdk from "aws-cdk-lib";
+import {{ Construct }} from "constructs";
+
+export class {cls} extends cdk.Stack {{
+  constructor(scope: Construct, id: string, props?: cdk.StackProps) {{
+    super(scope, id, props);
+
+    // Your resources go here.
+  }}
+}}
+"""
+
+CODE_CHECK = """from labkit.checks import fail, run
+
+
+@run
+def check(ctx):
+    app = ctx.synth()
+    stack = ctx.stack_name("{prefix}")
+    # TODO: check the template for what this task asks the learner to build.
+    if not app.resources("TODO::Service::Resource", stack=stack):
+        fail("TODO: say what's missing and how to add it.")
+    return "TODO: say what passed."
+"""
+
+DEPLOY_CHECK = """from labkit.checks import describe_stack, fail, identity, run
+
+
+@run
+def check(ctx):
+    identity()
+    name = ctx.stack_name("{prefix}")
+    stack = describe_stack(name)
+    if not stack:
+        fail(f"There's no {{name}} stack in your account yet. Press Deploy and wait for it to finish.")
+    if stack["StackStatus"] not in ("CREATE_COMPLETE", "UPDATE_COMPLETE"):
+        fail(f"{{name}} is {{stack['StackStatus']}}. Wait for the deploy to finish, or read the error in the output.")
+    return f"{{name}} is deployed."
+"""
+
+LAB_CHECK = """from labkit.checks import fail, identity, run, stack_outputs
+
+
+@run
+def check(ctx):
+    identity()
+    outputs = stack_outputs(ctx.stack_name("{prefix}"))
+    # TODO: call what the learner deployed and check it behaves like the AWS lab's result.
+    if not outputs:
+        fail("TODO")
+    return "Lab check passed: TODO."
+"""
+
+CLEAN_UP_CHECK = """from labkit.checks import describe_stack, fail, identity, run
+
+
+@run
+def check(ctx):
+    identity()
+    name = ctx.stack_name("{prefix}")
+    stack = describe_stack(name)
+    if stack and stack["StackStatus"] != "DELETE_COMPLETE":
+        fail(f"{{name}} still exists ({{stack['StackStatus']}}). Press Destroy and wait for it to finish.")
+    return f"{{name}} is gone. Nothing from this lesson is left running."
+"""
+
+
+def write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def write_json(path: Path, data: dict) -> None:
+    write(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+
+
+def task(lesson_dir: Path, name: str, meta: dict, instructions: str, check: str) -> None:
+    base = lesson_dir / "tasks" / name
+    write_json(base / "task.json", meta)
+    write(base / "instructions.md", instructions)
+    write(base / "check.py", check)
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -169,33 +196,100 @@ def main() -> int:
     parser.add_argument("--track", default="TODO")
     parser.add_argument("--stack", help="stack name prefix (default: from the slug)")
     args = parser.parse_args()
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", args.slug):
+        parser.error("slug should be lower-case words joined by hyphens")
 
     lesson_dir = REPO_ROOT / "lessons" / f"{args.number:02d}-{args.slug}"
     if lesson_dir.exists():
         print(f"{lesson_dir.relative_to(REPO_ROOT)} already exists", file=sys.stderr)
         return 1
-    lesson_dir.mkdir(parents=True)
     prefix = args.stack or "".join(part.capitalize() for part in args.slug.split("-"))
+    cls = f"{prefix}Stack"
+    package = args.slug.replace("-", "_")
+    module = f"{package}_stack"
+    names = {"prefix": prefix, "cls": cls, "package": package, "module": module, "slug": args.slug}
 
-    meta = {
-        "number": args.number,
-        "emoji": "",
-        "title": args.title,
-        "track": args.track,
-        "difficulty": "TODO",
-        "duration": "TODO",
-        "summary": "TODO",
-        "outcomes": [],
-        "services": [],
-        "sourceLabs": [{"title": "TODO", "url": "TODO"}],
-        "prerequisites": ["00-console-to-code"],
-        "status": "draft",
+    write_json(
+        lesson_dir / "lesson.json",
+        {
+            "number": args.number,
+            "emoji": "",
+            "title": args.title,
+            "track": args.track,
+            "difficulty": "TODO",
+            "duration": "TODO",
+            "summary": "TODO",
+            "outcomes": [],
+            "services": [],
+            "sourceLabs": [{"title": "TODO", "url": "TODO"}],
+            "prerequisites": ["00-console-to-code"],
+            "status": "draft",
+        },
+    )
+    write(lesson_dir / "README.md", README.format(number=args.number, title=args.title))
+
+    # Starter projects: lesson 0's cdk.json (feature flags), a fresh app and stack.
+    python = lesson_dir / "project" / "python"
+    typescript = lesson_dir / "project" / "typescript"
+    python.mkdir(parents=True)
+    typescript.mkdir(parents=True)
+    shutil.copy(REFERENCE / "project" / "python" / "cdk.json", python / "cdk.json")
+    shutil.copy(REFERENCE / "project" / "typescript" / "cdk.json", typescript / "cdk.json")
+    write(python / "app.py", PY_APP.format(**names))
+    write(python / package / "__init__.py", "")
+    write(python / package / f"{module}.py", PY_STACK.format(**names))
+    write(python / "tests" / "__init__.py", "")
+    write(python / "tests" / f"test_{module}.py", "# Your tests go here.\n")
+    write(typescript / "bin" / "app.ts", TS_APP.format(**names))
+    write(typescript / "lib" / f"{args.slug}-stack.ts", TS_STACK.format(**names))
+    write(typescript / "test" / f"{args.slug}-stack.test.ts", "// Your tests go here.\n")
+
+    stack_files = {"python": [f"{package}/{module}.py"], "typescript": [f"lib/{args.slug}-stack.ts"]}
+    synth = {"id": "synth", "label": "Synthesise (cdk synth)", "args": ["synth"], "needsAws": False}
+    deploy = {
+        "id": "deploy",
+        "label": "Deploy (cdk deploy)",
+        "args": ["deploy", f"{prefix}-{{Language}}", "--require-approval", "never"],
     }
-    (lesson_dir / "lesson.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    (lesson_dir / "README.md").write_text(README.format(number=args.number, title=args.title), encoding="utf-8")
-    nbformat.write(python_notebook(args.number, args.title, f"{prefix}-Python"), lesson_dir / "python.ipynb")
-    typescript = typescript_notebook(args.number, args.title, f"{prefix}-TypeScript")
-    nbformat.write(typescript, lesson_dir / "typescript.ipynb")
+    destroy = {
+        "id": "destroy",
+        "label": "Destroy (cdk destroy)",
+        "args": ["destroy", f"{prefix}-{{Language}}", "--force"],
+    }
+    task(
+        lesson_dir,
+        "01-todo-first-step",
+        {"title": "TODO", "kind": "code", "files": stack_files, "actions": [synth]},
+        "## TODO\n\nTODO: what to write, why, and what it does.\n\n::: python\n```python\n# TODO\n```\n:::\n"
+        "::: typescript\n```typescript\n// TODO\n```\n:::\n\nPress **Synthesise**, then **Check**.\n",
+        CODE_CHECK.format(**names),
+    )
+    for language, files in stack_files.items():
+        # The solution starts as the starter; replace it with the finished file.
+        source = lesson_dir / "project" / language / files[0]
+        write(lesson_dir / "tasks" / "01-todo-first-step" / "solution" / language / files[0], source.read_text())
+    task(
+        lesson_dir,
+        "02-deploy",
+        {"title": "Deploy your stack", "kind": "aws", "files": stack_files, "actions": [deploy]},
+        "## Deploy your stack\n\nTODO\n\nPress **Deploy (cdk deploy)**, then **Check**.\n",
+        DEPLOY_CHECK.format(**names),
+    )
+    task(
+        lesson_dir,
+        "03-lab-check",
+        {"title": "TODO: prove it works", "kind": "aws", "files": stack_files, "actions": []},
+        "## TODO\n\nTODO: what the lab check calls and what it expects. Press **Check**.\n",
+        LAB_CHECK.format(**names),
+    )
+    task(
+        lesson_dir,
+        "04-clean-up",
+        {"title": "Clean up", "kind": "aws", "files": stack_files, "actions": [destroy]},
+        "## Clean up\n\nPress **Destroy (cdk destroy)**, then **Check**.\n\nTODO: anything that stays behind.\n",
+        CLEAN_UP_CHECK.format(**names),
+    )
+
     # Best effort: format the new files the way CI expects.
     subprocess.run(["uv", "run", "ruff", "format", str(lesson_dir)], check=False, capture_output=True)
     deno = REPO_ROOT / "node_modules" / ".bin" / "deno"

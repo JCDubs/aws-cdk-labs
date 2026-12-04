@@ -1,0 +1,22 @@
+{
+  "title": "Turn on cdk-nag",
+  "kind": "code",
+  "files": {
+    "python": [
+      "app.py"
+    ],
+    "typescript": [
+      "bin/app.ts"
+    ]
+  },
+  "actions": [
+    {
+      "id": "synth",
+      "label": "Synthesise (cdk synth)",
+      "args": [
+        "synth"
+      ],
+      "needsAws": false
+    }
+  ]
+}

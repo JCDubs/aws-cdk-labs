@@ -1,0 +1,31 @@
+{
+  "title": "Bonus: a GitHub deploy role with OIDC",
+  "kind": "code",
+  "optional": true,
+  "localOnly": true,
+  "learnerValues": {
+    "your-github-name": "octocat"
+  },
+  "files": {
+    "python": [
+      "hello_cdk/github_deploy_role_stack.py",
+      "app.py"
+    ],
+    "typescript": [
+      "lib/github-deploy-role-stack.ts",
+      "bin/app.ts"
+    ]
+  },
+  "actions": [
+    {
+      "id": "deploy-role",
+      "label": "Deploy the role",
+      "args": [
+        "deploy",
+        "GitHubDeployRole",
+        "--require-approval",
+        "never"
+      ]
+    }
+  ]
+}

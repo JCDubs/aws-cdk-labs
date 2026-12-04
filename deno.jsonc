@@ -1,0 +1,8 @@
+{
+  "fmt": { "lineWidth": 120, "include": ["lessons/**/*.ts", "portal/static/*.js"] },
+  "lint": {
+    "include": ["lessons/**/*.ts", "portal/static/*.js"],
+    // Solutions are snapshots part-way through a lesson, so a variable the next task uses can look unused.
+    "rules": { "exclude": ["no-unused-vars"] }
+  }
+}

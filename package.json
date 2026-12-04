@@ -1,7 +1,7 @@
 {
   "name": "aws-cdk-labs",
   "private": true,
-  "description": "Node side of the lessons: the CDK CLI, the Deno Jupyter kernel and the libraries the TypeScript notebooks import.",
+  "description": "Node side of the lessons: the CDK CLI, Deno (runs the TypeScript projects), the libraries they import and the Monaco code editor.",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -10,13 +10,15 @@
     "start": "./start.sh"
   },
   "dependencies": {
-    "@aws-sdk/client-sts": "3.1184.0",
-    "@aws-sdk/credential-providers": "3.1184.0",
     "aws-cdk": "2.1149.0",
     "aws-cdk-lib": "2.278.0",
     "cdk-nag": "3.1.0",
     "constructs": "10.8.1",
     "deno": "2.9.6",
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "monaco-editor": "0.58.0"
+  },
+  "overrides": {
+    "dompurify": "3.5.1"
   }
 }

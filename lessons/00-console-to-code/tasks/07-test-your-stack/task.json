@@ -1,0 +1,20 @@
+{
+  "title": "Test your stack",
+  "kind": "code",
+  "files": {
+    "python": [
+      "tests/test_hello_cdk_stack.py"
+    ],
+    "typescript": [
+      "test/hello-cdk-stack.test.ts"
+    ]
+  },
+  "actions": [
+    {
+      "id": "test",
+      "label": "Run tests",
+      "command": "test",
+      "needsAws": false
+    }
+  ]
+}

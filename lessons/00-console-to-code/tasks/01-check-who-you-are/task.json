@@ -1,0 +1,13 @@
+{
+  "title": "Check who you're signed in as",
+  "kind": "aws",
+  "files": {
+    "python": [
+      "app.py"
+    ],
+    "typescript": [
+      "bin/app.ts"
+    ]
+  },
+  "actions": []
+}
