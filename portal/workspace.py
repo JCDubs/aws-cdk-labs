@@ -15,7 +15,7 @@ import sys
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-from .lessons import Action, Lesson, Task
+from .lessons import LANGUAGES, Action, Lesson, Task
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WORKSPACES = REPO_ROOT / "workspace"
@@ -108,6 +108,12 @@ class Workspace:
             return [node_bin("deno"), "test", "-A", "--no-check", "test/"]
         raise WorkspaceError(f"Unknown command {action.command}")
 
+    def check_title(self) -> str:
+        label = LANGUAGES[self.language]["label"]
+        where = self.path.relative_to(REPO_ROOT).as_posix() if REPO_ROOT in self.path.parents else self.path
+        app = json.loads((self.path / "cdk.json").read_text(encoding="utf-8")).get("app", "")
+        return f"Checking your {label} project in {where} (cdk app: {app})\n"
+
     def check_command(self, task: Task) -> list[str]:
         return [sys.executable, str(task.check_script)]
 
@@ -141,9 +147,11 @@ def _display(part: str, first: bool) -> str:
     return part
 
 
-async def stream(command: list[str], cwd: Path, env: dict[str, str], timeout: float = 1800) -> AsyncIterator[str]:
+async def stream(
+    command: list[str], cwd: Path, env: dict[str, str], timeout: float = 1800, title: str | None = None
+) -> AsyncIterator[str]:
     """Run a command and yield its combined output line by line, then its exit code."""
-    yield f"$ {' '.join(_display(part, first=i == 0) for i, part in enumerate(command))}\n"
+    yield title or f"$ {' '.join(_display(part, first=i == 0) for i, part in enumerate(command))}\n"
     process = await asyncio.create_subprocess_exec(
         *command, cwd=cwd, env=env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT
     )

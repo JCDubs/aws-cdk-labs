@@ -69,7 +69,7 @@ async function streamCommand(path) {
       for (const line of lines) {
         if (line.startsWith(RESULT)) result = JSON.parse(line.slice(RESULT.length));
         else if (line.startsWith(EXIT)) exitCode = Number(line.slice(EXIT.length));
-        else log(`${line}\n`, line.startsWith("$ ") ? "cmd" : undefined);
+        else log(`${line}\n`, line.startsWith("$ ") || line.startsWith("Checking your") ? "cmd" : undefined);
       }
     }
   } catch (error) {

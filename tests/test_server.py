@@ -105,3 +105,9 @@ def test_check_fails_on_the_starter_then_passes_with_the_solution(client):
     assert output.rstrip().endswith("##LABS-EXIT## 0")
     done = {t["id"]: t["done"] for t in client.get(f"{API}/state?language=python").json()["tasks"]}
     assert done[task] is True
+
+
+def test_check_runs_against_the_chosen_language(client):
+    output = client.post(f"{API}/tasks/03-define-the-function/check?language=typescript").text
+    assert output.startswith("Checking your TypeScript project in workspace/")
+    assert "deno run -A bin/app.ts" in output.splitlines()[0]

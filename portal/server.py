@@ -187,16 +187,18 @@ class Portal:
             result = json.loads(line.removeprefix(RESULT_MARKER))
             workspace.mark(task.id, bool(result.get("passed")))
 
-        return self._stream(workspace, workspace.check_command(task), on_result=on_result)
+        return self._stream(
+            workspace, workspace.check_command(task), on_result=on_result, title=workspace.check_title()
+        )
 
-    def _stream(self, workspace: Workspace, command: list[str], on_result=None):
+    def _stream(self, workspace: Workspace, command: list[str], on_result=None, title: str | None = None):
         lock = self.lock(workspace)
         if lock.locked():
             return PlainTextResponse("Something is already running for this lesson. Wait for it to finish.", 409)
 
         async def body():
             async with lock:
-                async for line in stream(command, workspace.path, workspace.environment()):
+                async for line in stream(command, workspace.path, workspace.environment(), title=title):
                     if line.startswith(RESULT_MARKER) and on_result:
                         on_result(line)
                     yield line
