@@ -1,0 +1,39 @@
+{
+  "number": 0,
+  "emoji": "🧰",
+  "title": "From Console to Code: Your First CDK App and Pipeline",
+  "track": "Foundations",
+  "difficulty": "Beginner",
+  "duration": "60-90 min",
+  "summary": "Rebuild the AWS CDK Hello World tutorial (a Lambda function behind a public URL), then add the tests, cdk-nag guardrails, lab check and OIDC deploy role every later lesson reuses.",
+  "outcomes": [
+    "Bootstrap an account and deploy a Lambda function URL with the AWS CDK",
+    "Test a stack's CloudFormation with assertions before deploying it",
+    "Fix or acknowledge cdk-nag AWS Solutions findings",
+    "Prove the result with an automated lab check",
+    "Create a GitHub Actions deploy role that uses OIDC instead of stored keys"
+  ],
+  "services": [
+    "AWS Lambda",
+    "Lambda function URLs",
+    "Amazon CloudWatch Logs",
+    "AWS IAM",
+    "AWS CloudFormation",
+    "lambda.Function",
+    "logs.LogGroup",
+    "iam.OidcProviderNative",
+    "cdk-nag"
+  ],
+  "sourceLabs": [
+    {
+      "title": "AWS CDK Developer Guide: Tutorial, create your first AWS CDK app",
+      "url": "https://docs.aws.amazon.com/cdk/v2/guide/hello-world.html"
+    },
+    {
+      "title": "AWS CDK Developer Guide: Getting started",
+      "url": "https://docs.aws.amazon.com/cdk/v2/guide/getting_started.html"
+    }
+  ],
+  "prerequisites": [],
+  "status": "draft"
+}

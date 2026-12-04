@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Labs as code</p>
+  <h1>Do the AWS labs again, with the AWS CDK and a pipeline.</h1>
+  <p class="lede">Each lesson takes an AWS-provided lab or workshop and reaches the same result
+  with infrastructure as code: CDK stacks, tests, cdk-nag guardrails and an automated
+  <em>lab check</em> that proves it worked. Pick Python or TypeScript and follow the notebook.</p>
+</section>
+
+<section class="how">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><strong>Choose a lesson</strong> below. Start with lesson 0: it sets up everything the others reuse.</li>
+    <li><strong>Read the lesson page</strong> for what it covers, what it costs and what you need.</li>
+    <li><strong>Open the Python or TypeScript notebook.</strong> Both build the same thing; run the cells in order.</li>
+    <li><strong>Deploy and run the lab check</strong> against your own AWS account, then clean up with the last cells.</li>
+  </ol>
+  {% include "_creds.html" %}
+</section>
+
+<section class="before" id="before-you-start">
+  <h2>Before you start</h2>
+  <ul>
+    <li>An AWS account you can experiment in, ideally a sandbox account. Not production.</li>
+    <li>A way to sign in without long-term keys. IAM Identity Center (SSO) is best:
+      <code>aws configure sso</code> once, then <code>aws sso login --profile &lt;name&gt;</code>.</li>
+    <li>Start this site with that profile: <code>./start.sh --profile &lt;name&gt; --region &lt;region&gt;</code>,
+      or put <code>AWS_PROFILE</code> and <code>AWS_REGION</code> in a <code>.env</code> file (never keys).</li>
+    <li>Every lesson ends with a clean-up section. Run it, so nothing keeps costing money.</li>
+  </ul>
+</section>
+
+<section class="lessons">
+  <h2>Lessons <span class="count">{{ lesson_count }}</span></h2>
+  {% if not tracks %}<p>No lessons yet.</p>{% endif %}
+  {% for track, items in tracks.items() %}
+  <h3 class="track">{{ track }}</h3>
+  <ul class="cards">
+    {% for lesson in items %}
+    <li class="card">
+      <a href="{{ url('labs/lesson', lesson.id) }}">
+        <span class="num">{{ "%02d" % lesson.number }}</span>
+        <span class="card-title">{{ lesson.emoji }} {{ lesson.title }}</span>
+        <span class="card-summary">{{ lesson.summary }}</span>
+        <span class="meta">
+          <span class="pill">{{ lesson.difficulty }}</span>
+          <span class="pill">{{ lesson.duration }}</span>
+          {% if lesson.status == "draft" %}<span class="pill pill-draft">Draft</span>{% endif %}
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
+</section>
+{% endblock %}

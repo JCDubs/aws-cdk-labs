@@ -1,0 +1,61 @@
+name: ci
+# Every pull request: lint, unit tests, lesson structure, and every notebook run
+# with its `needs-aws` cells skipped (tests, cdk-nag and synthesis, no AWS account).
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Install
+        run: |
+          npm ci --no-audit --no-fund
+          uv sync --frozen
+      - name: Lint Python and notebooks
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Lint TypeScript and notebooks
+        run: |
+          # `deno fmt --check` misreports notebooks that are already formatted,
+          # so format and fail on any resulting change instead.
+          npx deno fmt
+          git diff --exit-code
+          npx deno lint
+          npx deno check labkit/mod.ts
+      - name: Check lesson structure
+        run: uv run python scripts/check_lessons.py
+      - name: Unit tests
+        run: uv run pytest
+      - name: Run notebooks (offline)
+        run: uv run python scripts/run_notebooks.py --mode synth
+      - name: Keep executed notebooks
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: executed-notebooks
+          path: build/notebooks/
+          if-no-files-found: ignore
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

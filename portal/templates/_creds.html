@@ -1,0 +1,10 @@
+<aside class="creds {% if creds.warnings %}creds-warn{% endif %}">
+  <h2>Your AWS credentials</h2>
+  <dl>
+    <dt>Source</dt><dd>{{ creds.source }}</dd>
+    <dt>Region</dt><dd>{{ creds.region or "from your profile" }}</dd>
+  </dl>
+  {% for warning in creds.warnings %}<p class="warning">{{ warning }}</p>{% endfor %}
+  <p class="hint">Every notebook starts by checking who you are signed in as. To change account,
+  stop the server and run <code>./start.sh --profile &lt;name&gt; --region &lt;region&gt;</code>.</p>
+</aside>
