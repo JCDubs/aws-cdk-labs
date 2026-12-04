@@ -128,7 +128,9 @@ def main(argv: list[str] | None = None) -> None:
         f"--ServerApp.root_dir={REPO_ROOT}",
         "--ServerApp.ip=127.0.0.1",
         f"--ServerApp.port={args.port}",
+        # JupyterLab sets the server's default page to /lab unless told otherwise.
         "--ServerApp.default_url=/labs",
+        "--LabApp.default_url=/labs",
         '--ServerApp.jpserver_extensions={"portal.extension": True}',
         "--LabApp.news_url=",
         "--LabApp.check_for_updates_class=jupyterlab.NeverCheckForUpdate",
