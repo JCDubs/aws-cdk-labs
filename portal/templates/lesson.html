@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ lesson.title }} · AWS CDK Labs{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="{{ url('labs') }}">Lessons</a> / {{ lesson.track }}</p>
+<section class="lesson-head">
+  <p class="eyebrow">Lesson {{ lesson.number }}{% if lesson.status == "draft" %} · Draft{% endif %}</p>
+  <h1>{{ lesson.emoji }} {{ lesson.title }}</h1>
+  <p class="lede">{{ lesson.summary }}</p>
+  <p class="meta">
+    <span class="pill">{{ lesson.difficulty }}</span>
+    <span class="pill">{{ lesson.duration }}</span>
+  </p>
+</section>
+
+<section class="choose" aria-labelledby="choose-heading">
+  <h2 id="choose-heading">Choose your language</h2>
+  <div class="choices">
+    {% for language in lesson.available_languages() %}
+    <a class="choice choice-{{ language }}" href="{{ url('lab/tree/lessons', lesson.id, language ~ '.ipynb') }}">
+      <span class="choice-label">{{ languages[language].label }}</span>
+      <span class="choice-hint">Open the {{ languages[language].label }} notebook in JupyterLab</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="lesson-body">
+  <article class="readme">{{ readme | safe }}</article>
+  <div class="side">
+    <aside class="facts">
+      <h2>Based on</h2>
+      <ul>{% for lab in lesson.source_labs %}<li><a href="{{ lab.url }}" target="_blank" rel="noopener">{{ lab.title }}</a></li>{% endfor %}</ul>
+      <h2>You will</h2>
+      <ul>{% for outcome in lesson.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul>
+      <h2>Services and constructs</h2>
+      <p class="tags">{% for service in lesson.services %}<span class="tag">{{ service }}</span>{% endfor %}</p>
+    </aside>
+    {% include "_creds.html" %}
+  </div>
+</div>
+{% endblock %}
