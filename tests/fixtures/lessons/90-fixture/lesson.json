@@ -1,0 +1,12 @@
+{
+  "number": 90,
+  "title": "Test Fixture",
+  "track": "Foundations",
+  "difficulty": "Beginner",
+  "duration": "1 min",
+  "summary": "A tiny lesson the server tests run against.",
+  "outcomes": ["Nothing"],
+  "services": ["Amazon SQS"],
+  "sourceLabs": [{ "title": "None", "url": "https://example.com" }],
+  "status": "draft"
+}

@@ -1,50 +1,37 @@
-"""Start the real launcher and check the browser lands on the lessons home page."""
-
 import os
-import socket
-import subprocess
-import sys
-import time
-import urllib.error
-import urllib.request
 
-from .conftest import REPO_ROOT
+import pytest
+
+from portal import launcher
 
 
-def free_port() -> int:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return sock.getsockname()[1]
+@pytest.fixture
+def clean_env(monkeypatch, tmp_path):
+    for key in ("AWS_PROFILE", "AWS_REGION", "AWS_DEFAULT_REGION", "LABS_PORT"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(launcher, "REPO_ROOT", tmp_path)
+    return tmp_path
 
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
+def test_flags_set_profile_and_region(clean_env):
+    launcher.configure_environment(launcher.parse_args(["--profile", "sandbox", "--region", "eu-west-2"]))
+    assert os.environ["AWS_PROFILE"] == "sandbox"
+    assert os.environ["AWS_REGION"] == os.environ["AWS_DEFAULT_REGION"] == "eu-west-2"
 
 
-def test_root_url_opens_the_lessons_home_page():
-    port = free_port()
-    env = {**os.environ, "JUPYTER_TOKEN": "test-token", "NO_PROXY": "*", "no_proxy": "*"}
-    command = [sys.executable, "-m", "portal.launcher", "--no-browser", "--skip-aws-check", f"--port={port}"]
-    if hasattr(os, "geteuid") and os.geteuid() == 0:
-        command.append("--allow-root")
-    server = subprocess.Popen(command, cwd=REPO_ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
-    try:
-        deadline = time.monotonic() + 60
-        while True:
-            try:
-                opener.open(f"http://127.0.0.1:{port}/?token=test-token", timeout=5)
-                raise AssertionError("expected a redirect from /")
-            except urllib.error.HTTPError as response:
-                if response.code in (301, 302):
-                    assert response.headers["Location"].split("?")[0].endswith("/labs")
-                    return
-                raise
-            except (urllib.error.URLError, ConnectionError):
-                if time.monotonic() > deadline or server.poll() is not None:
-                    raise
-                time.sleep(0.5)
-    finally:
-        server.terminate()
-        server.wait(timeout=20)
+def test_dotenv_fills_in_what_flags_leave_out(clean_env):
+    (clean_env / ".env").write_text("AWS_PROFILE=from-file\nAWS_REGION=eu-west-1\n")
+    launcher.configure_environment(launcher.parse_args(["--region", "us-east-1"]))
+    assert os.environ["AWS_PROFILE"] == "from-file"
+    assert os.environ["AWS_REGION"] == "us-east-1"
+
+
+def test_refuses_to_start_with_keys_in_dotenv(clean_env):
+    (clean_env / ".env").write_text("AWS_SECRET_ACCESS_KEY=nope\n")
+    with pytest.raises(SystemExit, match="Refusing to start"):
+        launcher.configure_environment(launcher.parse_args([]))
+
+
+def test_unknown_flags_are_errors():
+    with pytest.raises(SystemExit):
+        launcher.parse_args(["--allow-root"])

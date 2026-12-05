@@ -1,0 +1,24 @@
+{
+  "title": "Create the project with cdk init",
+  "kind": "code",
+  "files": {
+    "python": [
+      "hello-cdk/app.py"
+    ],
+    "typescript": [
+      "hello-cdk/bin/hello-cdk.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "mkdir hello-cdk && cd hello-cdk && cdk init app --language python",
+      "typescript": "mkdir hello-cdk && cd hello-cdk && cdk init app --language typescript",
+      "needsAws": false,
+      "before": true
+    },
+    {
+      "run": "cdk ls",
+      "needsAws": false
+    }
+  ]
+}

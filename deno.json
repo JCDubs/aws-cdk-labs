@@ -1,4 +1,0 @@
-{
-  "fmt": { "lineWidth": 120, "proseWrap": "preserve", "include": ["labkit/", "lessons/**/typescript.ipynb"] },
-  "lint": { "include": ["labkit/", "lessons/**/typescript.ipynb"] }
-}

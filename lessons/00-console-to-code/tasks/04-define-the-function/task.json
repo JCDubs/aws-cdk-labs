@@ -1,0 +1,18 @@
+{
+  "title": "Define the Lambda function",
+  "kind": "code",
+  "files": {
+    "python": [
+      "hello-cdk/hello_cdk/hello_cdk_stack.py"
+    ],
+    "typescript": [
+      "hello-cdk/lib/hello-cdk-stack.ts"
+    ]
+  },
+  "commands": [
+    {
+      "run": "cdk synth",
+      "needsAws": false
+    }
+  ]
+}

@@ -5,7 +5,6 @@ uv run python scripts/check_lessons.py
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
@@ -14,26 +13,6 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from portal import lessons  # noqa: E402
 
-REQUIRED_TAG_FOR = ("labkit.cdk(", "cdkCli(", "whoami(")
-
-
-def notebook_problems(path: Path) -> list[str]:
-    found = []
-    nb = json.loads(path.read_text(encoding="utf-8"))
-    for index, cell in enumerate(nb.get("cells", []), start=1):
-        if cell.get("cell_type") != "code":
-            continue
-        if cell.get("outputs") or cell.get("execution_count"):
-            found.append(f"{path.name} cell {index} has outputs; clear them before committing")
-        source = "".join(cell.get("source", []))
-        tags = set(cell.get("metadata", {}).get("tags", []))
-        calls_aws = any(call in source for call in REQUIRED_TAG_FOR)
-        # Defining helpers is fine; calling the CLI or STS needs AWS.
-        defines_only = source.lstrip().startswith(("def ", "async function", "function", "class "))
-        if calls_aws and not defines_only and "needs-aws" not in tags:
-            found.append(f"{path.name} cell {index} calls AWS but isn't tagged needs-aws")
-    return found
-
 
 def main() -> int:
     all_lessons = lessons.discover(REPO_ROOT)
@@ -41,9 +20,6 @@ def main() -> int:
     numbers: dict[int, str] = {}
     for lesson in all_lessons:
         found = lessons.problems(lesson)
-        for language in lessons.LANGUAGES:
-            if lesson.notebook(language).is_file():
-                found += notebook_problems(lesson.notebook(language))
         if lesson.number in numbers:
             found.append(f"number {lesson.number} is also used by {numbers[lesson.number]}")
         numbers[lesson.number] = lesson.id

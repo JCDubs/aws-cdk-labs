@@ -1,0 +1,17 @@
+{
+  "title": "Check who you're signed in as",
+  "kind": "aws",
+  "files": {
+    "python": [],
+    "typescript": []
+  },
+  "commands": [
+    {
+      "run": "cdk --version",
+      "needsAws": false
+    },
+    {
+      "run": "aws sts get-caller-identity"
+    }
+  ]
+}

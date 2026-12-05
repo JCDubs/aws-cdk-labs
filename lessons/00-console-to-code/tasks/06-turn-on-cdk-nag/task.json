@@ -1,0 +1,24 @@
+{
+  "title": "Turn on cdk-nag",
+  "kind": "code",
+  "files": {
+    "python": [
+      "hello-cdk/app.py"
+    ],
+    "typescript": [
+      "hello-cdk/bin/hello-cdk.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "pip install cdk-nag",
+      "typescript": "npm install cdk-nag",
+      "needsAws": false
+    },
+    {
+      "run": "cdk synth",
+      "needsAws": false,
+      "mayFail": true
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "name": "aws-cdk-labs-desktop",
+  "productName": "AWS CDK Labs",
+  "version": "0.1.0",
+  "description": "AWS CDK Labs as a desktop app: hands-on AWS CDK lessons with a code editor, a terminal and automatic checks.",
+  "author": "JCDubs",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JCDubs/aws-cdk-labs.git",
+    "directory": "desktop"
+  },
+  "private": true,
+  "main": "main.js",
+  "labsContent": {
+    "repo": "JCDubs/aws-cdk-labs",
+    "branch": "main",
+    "format": 1
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "electron .",
+    "stage": "node scripts/stage.mjs",
+    "dist": "node scripts/stage.mjs && electron-builder --publish never",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "extract-zip": "2.0.1"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.jcdubs.aws-cdk-labs",
+    "productName": "AWS CDK Labs",
+    "artifactName": "aws-cdk-labs-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build-resources"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "renderer/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/labs",
+        "to": "labs"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "category": "Development",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "maintainer": "JCDubs"
+    }
+  }
+}

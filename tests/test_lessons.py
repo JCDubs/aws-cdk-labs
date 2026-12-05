@@ -1,29 +1,39 @@
+from pathlib import Path
+
 from portal import lessons
 
-from .conftest import REPO_ROOT
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_every_lesson_meets_the_standard():
-    found = lessons.discover(REPO_ROOT)
-    assert found, "expected at least one lesson"
+    found = lessons.discover(ROOT)
+    assert found, "no lessons found"
     for lesson in found:
         assert lessons.problems(lesson) == [], lesson.id
 
 
-def test_lessons_are_ordered_by_number():
-    numbers = [lesson.number for lesson in lessons.discover(REPO_ROOT)]
-    assert numbers == sorted(numbers)
+def test_lesson_zero_has_its_tasks_in_order():
+    lesson = next(lesson for lesson in lessons.discover(ROOT) if lesson.number == 0)
+    assert [task.id[:2] for task in lesson.tasks] == [f"{n:02d}" for n in range(1, len(lesson.tasks) + 1)]
+    assert lesson.project_folder == "hello-cdk"
+    assert "cdk init" in lesson.task("02-create-the-project").instructions("python")
 
 
-def test_problems_reports_missing_notebook(tmp_path):
-    lesson_dir = tmp_path / "lessons" / "01-example"
-    lesson_dir.mkdir(parents=True)
-    (lesson_dir / "lesson.json").write_text(
-        '{"number": 1, "title": "t", "track": "x", "difficulty": "Beginner", "duration": "1h",'
-        ' "summary": "s", "outcomes": [], "services": [], "sourceLabs": [{"title": "a", "url": "u"}],'
-        ' "status": "draft"}'
+def test_instructions_keep_only_the_chosen_language(tmp_path):
+    (tmp_path / "task.json").write_text('{"title": "T"}')
+    (tmp_path / "instructions.md").write_text("Intro\n::: python\nPY\n:::\n::: typescript\nTS\n:::\nEnd\n")
+    task = lessons.load_task(tmp_path)
+    assert task.instructions("python") == "Intro\nPY\nEnd\n"
+    assert task.instructions("typescript") == "Intro\nTS\nEnd\n"
+
+
+def test_commands_name_the_language(tmp_path):
+    (tmp_path / "task.json").write_text(
+        '{"title": "T", "commands": [{"run": "cdk deploy HelloCdk-{Language}"},'
+        ' {"python": "python -m pytest", "typescript": "deno test -A test/", "needsAws": false}]}'
     )
-    (lesson_dir / "README.md").write_text("# t")
-    found = lessons.problems(lessons.load_lesson(lesson_dir))
-    assert "python.ipynb is missing" in found
-    assert "typescript.ipynb is missing" in found
+    (tmp_path / "instructions.md").write_text("Run `cdk deploy HelloCdk-{Language}`.\n")
+    task = lessons.load_task(tmp_path)
+    assert task.commands[0].for_language("typescript") == "cdk deploy HelloCdk-TypeScript"
+    assert task.commands[1].for_language("python") == "python -m pytest" and not task.commands[1].needs_aws
+    assert task.instructions("python") == "Run `cdk deploy HelloCdk-Python`.\n"

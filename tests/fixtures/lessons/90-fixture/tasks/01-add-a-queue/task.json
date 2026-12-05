@@ -1,0 +1,6 @@
+{
+  "title": "Add a queue",
+  "kind": "code",
+  "files": { "python": ["fixture/fixture_stack.py"], "typescript": ["bin/app.ts"] },
+  "commands": [{ "run": "cdk synth", "needsAws": false }]
+}

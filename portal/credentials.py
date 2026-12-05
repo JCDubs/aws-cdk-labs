@@ -86,5 +86,8 @@ def summarise(env: dict[str, str] | None = None) -> CredentialSummary:
         source = "Default credential chain (no AWS_PROFILE set)"
 
     if not region:
-        warnings.append("No region set. Pass --region or set AWS_REGION, or the region in your profile is used.")
+        if env.get("LABS_APP") == "desktop":
+            warnings.append("No region chosen. Pick one in Settings, or the region in your profile is used.")
+        else:
+            warnings.append("No region set. Pass --region or set AWS_REGION, or the region in your profile is used.")
     return CredentialSummary(source=source, profile=profile, region=region, warnings=warnings)

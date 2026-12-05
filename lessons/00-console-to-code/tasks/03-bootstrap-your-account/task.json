@@ -1,0 +1,14 @@
+{
+  "title": "Bootstrap your account",
+  "kind": "aws",
+  "localOnly": true,
+  "files": {
+    "python": [],
+    "typescript": []
+  },
+  "commands": [
+    {
+      "run": "cdk bootstrap"
+    }
+  ]
+}

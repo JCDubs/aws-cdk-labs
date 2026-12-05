@@ -5,16 +5,17 @@
   <h1>Do the AWS labs again, with the AWS CDK and a pipeline.</h1>
   <p class="lede">Each lesson takes an AWS-provided lab or workshop and reaches the same result
   with infrastructure as code: CDK stacks, tests, cdk-nag guardrails and an automated
-  <em>lab check</em> that proves it worked. Pick Python or TypeScript and follow the notebook.</p>
+  <em>lab check</em> that proves it worked. You write the code yourself, in Python or TypeScript,
+  and a Check button tells you when each task is done.</p>
 </section>
 
 <section class="how">
   <h2>How it works</h2>
   <ol class="steps">
     <li><strong>Choose a lesson</strong> below. Start with lesson 0: it sets up everything the others reuse.</li>
-    <li><strong>Read the lesson page</strong> for what it covers, what it costs and what you need.</li>
-    <li><strong>Open the Python or TypeScript notebook.</strong> Both build the same thing; run the cells in order.</li>
-    <li><strong>Deploy and run the lab check</strong> against your own AWS account, then clean up with the last cells.</li>
+    <li><strong>Pick Python or TypeScript.</strong> The lab page lists the tasks on the left; the instructions and your code editor are on the right.</li>
+    <li><strong>Write the code</strong> each task describes, then press <strong>Check</strong>. A green tick means it's done; otherwise the check tells you what's missing.</li>
+    <li><strong>Type the commands yourself</strong> in the terminal under the editor: <code>cdk synth</code>, your tests, <code>cdk deploy</code> to your own AWS account, and finish with the clean-up task.</li>
   </ol>
   {% include "_creds.html" %}
 </section>
@@ -27,7 +28,7 @@
       <code>aws configure sso</code> once, then <code>aws sso login --profile &lt;name&gt;</code>.</li>
     <li>Start this site with that profile: <code>./start.sh --profile &lt;name&gt; --region &lt;region&gt;</code>,
       or put <code>AWS_PROFILE</code> and <code>AWS_REGION</code> in a <code>.env</code> file (never keys).</li>
-    <li>Every lesson ends with a clean-up section. Run it, so nothing keeps costing money.</li>
+    <li>Every lesson ends with a clean-up task. Do it, so nothing keeps costing money.</li>
   </ul>
 </section>
 
@@ -39,7 +40,7 @@
   <ul class="cards">
     {% for lesson in items %}
     <li class="card">
-      <a href="{{ url('labs/lesson', lesson.id) }}">
+      <a href="/lesson/{{ lesson.id }}">
         <span class="num">{{ "%02d" % lesson.number }}</span>
         <span class="card-title">{{ lesson.emoji }} {{ lesson.title }}</span>
         <span class="card-summary">{{ lesson.summary }}</span>
