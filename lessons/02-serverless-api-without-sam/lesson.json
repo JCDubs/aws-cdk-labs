@@ -1,0 +1,46 @@
+{
+  "number": 2,
+  "emoji": "🔌",
+  "title": "Your First Serverless API Without SAM: Lambda, API Gateway and DynamoDB",
+  "track": "Serverless",
+  "difficulty": "Beginner",
+  "duration": "60-90 min",
+  "summary": "Rebuild the API Gateway CRUD tutorial (an HTTP API, one Lambda function and a DynamoDB table) in CDK instead of the console or a SAM template, with handler tests, cdk-nag, a lab check and an integration test.",
+  "outcomes": [
+    "Define a DynamoDB table, a Lambda function and an HTTP API with routes in the AWS CDK",
+    "Keep handler code in the project, bundled and deployed with the stack",
+    "Grant a function access to one table instead of using a managed policy",
+    "Log with Powertools for AWS Lambda and turn on API access logs, using an escape hatch",
+    "Unit test a handler with DynamoDB mocked, and test the deployed API with an integration test",
+    "Explain what SAM and the CDK each give you"
+  ],
+  "services": [
+    "Amazon API Gateway (HTTP APIs)",
+    "AWS Lambda",
+    "Amazon DynamoDB",
+    "Amazon CloudWatch Logs",
+    "AWS IAM",
+    "Powertools for AWS Lambda",
+    "apigwv2.HttpApi",
+    "HttpLambdaIntegration",
+    "dynamodb.TableV2",
+    "lambda.Function",
+    "NodejsFunction",
+    "cdk-nag"
+  ],
+  "sourceLabs": [
+    {
+      "title": "Amazon API Gateway Developer Guide: Tutorial, create a CRUD HTTP API with Lambda and DynamoDB",
+      "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-dynamo-db.html"
+    },
+    {
+      "title": "AWS Skill Builder: Lab, Building a Serverless API (SAM)",
+      "url": "https://classcentral.com/course/lab-building-a-serverless-api-264518"
+    }
+  ],
+  "prerequisites": [
+    "00-console-to-code"
+  ],
+  "status": "draft",
+  "projectFolder": "items-api"
+}

@@ -103,7 +103,7 @@ def check(ctx):
     return "Your function has a public URL."
 ```
 
-- **Check the result, not the code.** Look at the synthesised templates (`ctx.synth()`), the learner's tests (`ctx.run_tests()`) or the deployed stack (`describe_stack`, `stack_outputs`, `http_get`), so one check works for both languages and any correct answer passes. Read source files only for things a template can't show.
+- **Check the result, not the code.** Look at the synthesised templates (`ctx.synth()`), the learner's tests (`ctx.run_tests()`) or the deployed stack (`describe_stack`, `stack_outputs`, `http_get`, or `http_request` for other methods), so one check works for both languages and any correct answer passes. Read source files only for things a template can't show.
 - **Fail with a next step.** Every `fail()` message says what's missing and how to fix it, in one or two sentences.
 - **Call `identity()` before any AWS call.** It gives a sign-in hint when credentials have expired, and it's where offline runs stop.
 - Each code check must **fail on the state before its solution** and **pass with it**: `scripts/run_lessons.py` enforces both.

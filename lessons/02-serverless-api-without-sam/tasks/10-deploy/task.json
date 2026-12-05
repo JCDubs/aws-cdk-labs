@@ -1,0 +1,20 @@
+{
+  "title": "Deploy your API",
+  "kind": "aws",
+  "files": {
+    "python": [
+      "items-api/items_api/items_api_stack.py"
+    ],
+    "typescript": [
+      "items-api/lib/items-api-stack.ts"
+    ]
+  },
+  "commands": [
+    {
+      "run": "cdk diff ItemsApi-{Language}"
+    },
+    {
+      "run": "cdk deploy ItemsApi-{Language} --require-approval never --outputs-file outputs.json"
+    }
+  ]
+}

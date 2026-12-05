@@ -1,0 +1,25 @@
+{
+  "title": "Turn on cdk-nag and fix what it finds",
+  "kind": "code",
+  "files": {
+    "python": [
+      "items-api/app.py",
+      "items-api/items_api/items_api_stack.py"
+    ],
+    "typescript": [
+      "items-api/bin/items-api.ts",
+      "items-api/lib/items-api-stack.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "pip install cdk-nag",
+      "typescript": "npm install cdk-nag",
+      "needsAws": false
+    },
+    {
+      "run": "cdk synth",
+      "needsAws": false
+    }
+  ]
+}

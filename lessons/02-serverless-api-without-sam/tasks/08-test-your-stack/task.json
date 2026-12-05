@@ -1,0 +1,19 @@
+{
+  "title": "Test your stack",
+  "kind": "code",
+  "files": {
+    "python": [
+      "items-api/tests/unit/test_items_api_stack.py"
+    ],
+    "typescript": [
+      "items-api/test/items-api.test.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "pip install -r requirements-dev.txt && python -m pytest",
+      "typescript": "npm test",
+      "needsAws": false
+    }
+  ]
+}

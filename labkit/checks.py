@@ -216,8 +216,16 @@ def stack_outputs(name: str) -> dict[str, str]:
 
 
 def http_get(url: str) -> tuple[int, str]:
+    return http_request("GET", url)
+
+
+def http_request(method: str, url: str, body: object = None) -> tuple[int, str]:
+    """Call a URL, sending ``body`` as JSON if given, and return the status and response text."""
+    data = None if body is None else json.dumps(body).encode()
+    headers = {} if data is None else {"Content-Type": "application/json"}
+    request = urllib.request.Request(url, data=data, method=method, headers=headers)
     try:
-        with urllib.request.urlopen(url, timeout=30) as response:
+        with urllib.request.urlopen(request, timeout=30) as response:
             return response.status, response.read().decode()
     except urllib.error.HTTPError as error:
         return error.code, error.read().decode(errors="replace")

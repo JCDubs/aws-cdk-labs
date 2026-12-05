@@ -1,0 +1,18 @@
+{
+  "title": "Write an integration test",
+  "kind": "code",
+  "files": {
+    "python": [
+      "items-api/tests/integration/test_api.py"
+    ],
+    "typescript": [
+      "items-api/test/api.integration.test.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "python -m pytest",
+      "typescript": "npm test"
+    }
+  ]
+}

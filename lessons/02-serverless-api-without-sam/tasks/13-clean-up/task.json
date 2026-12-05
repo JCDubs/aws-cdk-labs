@@ -1,0 +1,17 @@
+{
+  "title": "Clean up",
+  "kind": "aws",
+  "files": {
+    "python": [
+      "items-api/items_api/items_api_stack.py"
+    ],
+    "typescript": [
+      "items-api/lib/items-api-stack.ts"
+    ]
+  },
+  "commands": [
+    {
+      "run": "cdk destroy ItemsApi-{Language} --force"
+    }
+  ]
+}
