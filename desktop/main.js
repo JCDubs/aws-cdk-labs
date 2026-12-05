@@ -2,7 +2,8 @@
 // the lab server (the repo's Python app) in a window of its own.
 "use strict";
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, net, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, dialog, ipcMain, net, session, shell } =
+  require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const tools = require("./lib/tools");
@@ -11,7 +12,9 @@ const server = require("./lib/server");
 
 // In development the repo itself is the lab; in the installed app it's a copy
 // in the app's resources (read-only).
-const LABS_DIR = app.isPackaged ? path.join(process.resourcesPath, "labs") : path.resolve(__dirname, "..");
+const LABS_DIR = app.isPackaged
+  ? path.join(process.resourcesPath, "labs")
+  : path.resolve(__dirname, "..");
 const DATA_DIR = process.env.CDK_LABS_DATA_DIR || app.getPath("userData");
 const TOOLS_DIR = path.join(DATA_DIR, "tools");
 const SETTINGS_FILE = path.join(DATA_DIR, "settings.json");
@@ -23,7 +26,9 @@ let logText = "";
 
 function log(text) {
   logText = (logText + text).slice(-200000);
-  if (setupWindow && !setupWindow.isDestroyed()) setupWindow.webContents.send("labs:log", text);
+  if (setupWindow && !setupWindow.isDestroyed()) {
+    setupWindow.webContents.send("labs:log", text);
+  }
 }
 
 function readSettings() {
@@ -40,25 +45,40 @@ function writeSettings(settings) {
 }
 
 function cdkVersion() {
-  const pkg = JSON.parse(fs.readFileSync(path.join(LABS_DIR, "package.json"), "utf8"));
-  return (pkg.dependencies && pkg.dependencies["aws-cdk"]) || (pkg.devDependencies && pkg.devDependencies["aws-cdk"]) ||
+  const pkg = JSON.parse(
+    fs.readFileSync(path.join(LABS_DIR, "package.json"), "utf8"),
+  );
+  return (pkg.dependencies && pkg.dependencies["aws-cdk"]) ||
+    (pkg.devDependencies && pkg.devDependencies["aws-cdk"]) ||
     "latest";
 }
 
 // The lab's Python packages are installed for this version of the app.
 function serverReady(settings) {
-  return settings.serverFor === app.getVersion() && fs.existsSync(path.join(DATA_DIR, "python-env"));
+  return settings.serverFor === app.getVersion() &&
+    fs.existsSync(path.join(DATA_DIR, "python-env"));
 }
 
 function environment(settings) {
-  return server.serverEnv({ base: process.env, PATH: tools.toolPath(TOOLS_DIR), dataDir: DATA_DIR, settings });
+  return server.serverEnv({
+    base: process.env,
+    PATH: tools.toolPath(TOOLS_DIR),
+    dataDir: DATA_DIR,
+    settings,
+  });
 }
 
-const SAFE_WEB_PREFERENCES = { contextIsolation: true, nodeIntegration: false, sandbox: true };
+const SAFE_WEB_PREFERENCES = {
+  contextIsolation: true,
+  nodeIntegration: false,
+  sandbox: true,
+};
 
 function guardWindow(win, allowedOrigin) {
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:\/\//.test(url) && !url.startsWith(allowedOrigin || "\0")) shell.openExternal(url);
+    if (/^https?:\/\//.test(url) && !url.startsWith(allowedOrigin || "\0")) {
+      shell.openExternal(url);
+    }
     return { action: "deny" };
   });
   win.webContents.on("will-navigate", (event, url) => {
@@ -78,7 +98,10 @@ function openSetup() {
     height: 780,
     title: "AWS CDK Labs: Settings and tools",
     backgroundColor: "#f6f4ef",
-    webPreferences: { ...SAFE_WEB_PREFERENCES, preload: path.join(__dirname, "preload.js") },
+    webPreferences: {
+      ...SAFE_WEB_PREFERENCES,
+      preload: path.join(__dirname, "preload.js"),
+    },
   });
   guardWindow(setupWindow, null);
   setupWindow.loadFile(path.join(__dirname, "renderer", "setup.html"));
@@ -93,7 +116,11 @@ async function launch() {
   if (running) running.stop();
   running = null;
   log("\nStarting the lab server...\n");
-  running = await server.start({ labsDir: LABS_DIR, env: environment(settings), onLog: log });
+  running = await server.start({
+    labsDir: LABS_DIR,
+    env: environment(settings),
+    onLog: log,
+  });
   running.child.on("exit", () => {
     if (labWindow && !labWindow.isDestroyed() && !app.isQuitting) {
       dialog.showErrorBox("The lab server stopped", logText.slice(-3000));
@@ -129,16 +156,26 @@ ipcMain.handle("labs:state", async () => {
     tools: await tools.detect(TOOLS_DIR),
     serverReady: serverReady(settings),
     profiles: awsConfig.profiles(),
-    settings: { profile: settings.profile || "", region: settings.region || "" },
+    settings: {
+      profile: settings.profile || "",
+      region: settings.region || "",
+    },
     dataDir: DATA_DIR,
   };
 });
 
 ipcMain.handle("labs:setup", async (_event, choice) => {
-  const send = (id, status) => setupWindow && setupWindow.webContents.send("labs:status", id, status);
-  const settings = { ...readSettings(), profile: choice.profile || "", region: (choice.region || "").trim() };
+  const send = (id, status) =>
+    setupWindow && setupWindow.webContents.send("labs:status", id, status);
+  const settings = {
+    ...readSettings(),
+    profile: choice.profile || "",
+    region: (choice.region || "").trim(),
+  };
   writeSettings(settings);
-  const missing = (await tools.detect(TOOLS_DIR)).filter((t) => !t.ready).map((t) => t.id);
+  const missing = (await tools.detect(TOOLS_DIR)).filter((t) => !t.ready).map((
+    t,
+  ) => t.id);
   await tools.install(missing, {
     toolsDir: TOOLS_DIR,
     fetchFn: (url) => net.fetch(url),
@@ -150,12 +187,19 @@ ipcMain.handle("labs:setup", async (_event, choice) => {
     send("server", { state: "installing" });
     try {
       const env = environment(settings);
-      await tools.spawnChecked(tools.which("uv", env.PATH), server.syncArgs(LABS_DIR), { env, cwd: LABS_DIR, log });
+      await tools.spawnChecked(
+        tools.which("uv", env.PATH),
+        server.syncArgs(LABS_DIR),
+        { env, cwd: LABS_DIR, log },
+      );
       settings.serverFor = app.getVersion();
       writeSettings(settings);
       send("server", { state: "installed" });
     } catch (error) {
-      send("server", { state: "failed", error: String(error.message || error) });
+      send("server", {
+        state: "failed",
+        error: String(error.message || error),
+      });
       throw error;
     }
   }
@@ -178,9 +222,15 @@ function buildMenu() {
         {
           label: "All lessons",
           accelerator: "CmdOrCtrl+Shift+H",
-          click: () => running && labWindow && labWindow.loadURL(`http://127.0.0.1:${running.port}/`),
+          click: () =>
+            running && labWindow &&
+            labWindow.loadURL(`http://127.0.0.1:${running.port}/`),
         },
-        { label: "Settings and tools…", accelerator: "CmdOrCtrl+,", click: openSetup },
+        {
+          label: "Settings and tools…",
+          accelerator: "CmdOrCtrl+,",
+          click: openSetup,
+        },
         { type: "separator" },
         {
           label: "Open your projects folder",
@@ -188,7 +238,11 @@ function buildMenu() {
         },
         {
           label: "Show the lab server's log",
-          click: () => dialog.showMessageBox({ message: "Lab server log", detail: logText.slice(-6000) || "(empty)" }),
+          click: () =>
+            dialog.showMessageBox({
+              message: "Lab server log",
+              detail: logText.slice(-6000) || "(empty)",
+            }),
         },
         ...(isMac ? [] : [{ type: "separator" }, { role: "quit" }]),
       ],
@@ -213,7 +267,11 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(async () => {
     // The lab never needs the camera, location or notifications.
-    session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+    session.defaultSession.setPermissionRequestHandler((
+      _wc,
+      _permission,
+      callback,
+    ) => callback(false));
     buildMenu();
     const settings = readSettings();
     const allReady = (await tools.detect(TOOLS_DIR)).every((t) => t.ready);

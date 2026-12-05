@@ -84,7 +84,9 @@ function runArgs(labsDir, port) {
 // Resolves with { url, stop } once the server prints its login link.
 async function start({ labsDir, env, onLog = () => {}, timeoutMs = 120000 }) {
   const uv = which("uv", env.PATH);
-  if (!uv) throw new Error("uv wasn't found. Open Settings and tools to install it.");
+  if (!uv) {
+    throw new Error("uv wasn't found. Open Settings and tools to install it.");
+  }
   const port = await freePort();
   const child = spawn(uv, runArgs(labsDir, port), {
     env,
@@ -110,7 +112,13 @@ async function start({ labsDir, env, onLog = () => {}, timeoutMs = 120000 }) {
     let output = "";
     const timer = setTimeout(() => {
       stop();
-      reject(new Error(`The lab server didn't start within ${timeoutMs / 1000} seconds.\n${output}`));
+      reject(
+        new Error(
+          `The lab server didn't start within ${
+            timeoutMs / 1000
+          } seconds.\n${output}`,
+        ),
+      );
     }, timeoutMs);
     const read = (chunk) => {
       const text = chunk.toString();

@@ -12,13 +12,24 @@ const path = require("node:path");
 const { execFile, spawn } = require("node:child_process");
 
 const IS_WIN = process.platform === "win32";
-const MIN = { node: [22, 0], python: [3, 12], aws: [2, 0], cdk: [2, 0], uv: [0, 0] };
+const MIN = {
+  node: [22, 0],
+  python: [3, 12],
+  aws: [2, 0],
+  cdk: [2, 0],
+  uv: [0, 0],
+};
 const PYTHON_VERSION = "3.13";
 
 // Folders GUI apps often miss from PATH (Finder-launched apps get a bare PATH on macOS).
 function extraSystemDirs(home = os.homedir()) {
   if (IS_WIN) return [];
-  return ["/opt/homebrew/bin", "/usr/local/bin", path.join(home, ".local", "bin"), path.join(home, ".cargo", "bin")];
+  return [
+    "/opt/homebrew/bin",
+    "/usr/local/bin",
+    path.join(home, ".local", "bin"),
+    path.join(home, ".cargo", "bin"),
+  ];
 }
 
 // Where each tool lives once the app has installed it.
@@ -41,12 +52,18 @@ function appBinDirs(toolsDir) {
     dirs.uv,
     IS_WIN ? dirs.npm : path.join(dirs.npm, "bin"),
     IS_WIN ? dirs.node : path.join(dirs.node, "bin"),
-    IS_WIN ? path.join(dirs.aws, "Amazon", "AWSCLIV2") : path.join(dirs.aws, "bin"),
+    IS_WIN
+      ? path.join(dirs.aws, "Amazon", "AWSCLIV2")
+      : path.join(dirs.aws, "bin"),
   ];
 }
 
 function toolPath(toolsDir, base = process.env.PATH || "") {
-  return [...appBinDirs(toolsDir), ...base.split(path.delimiter), ...extraSystemDirs()]
+  return [
+    ...appBinDirs(toolsDir),
+    ...base.split(path.delimiter),
+    ...extraSystemDirs(),
+  ]
     .filter((dir, i, all) => dir && all.indexOf(dir) === i)
     .join(path.delimiter);
 }
@@ -68,15 +85,24 @@ function run(command, args, { env, cwd, timeout = 20000 } = {}) {
     execFile(
       command,
       args,
-      { env, cwd, timeout, windowsHide: true, shell: IS_WIN && /\.(cmd|bat)$/i.test(command) },
-      (error, stdout, stderr) => resolve({ ok: !error, out: `${stdout}${stderr}`.trim() }),
+      {
+        env,
+        cwd,
+        timeout,
+        windowsHide: true,
+        shell: IS_WIN && /\.(cmd|bat)$/i.test(command),
+      },
+      (error, stdout, stderr) =>
+        resolve({ ok: !error, out: `${stdout}${stderr}`.trim() }),
     );
   });
 }
 
 // Find a command on a PATH string, like `which`.
 function which(name, pathString) {
-  const exts = IS_WIN ? (process.env.PATHEXT || ".EXE;.CMD;.BAT").split(";") : [""];
+  const exts = IS_WIN
+    ? (process.env.PATHEXT || ".EXE;.CMD;.BAT").split(";")
+    : [""];
   for (const dir of pathString.split(path.delimiter)) {
     if (!dir) continue;
     for (const ext of exts) {
@@ -192,24 +218,50 @@ function nodeAsset(version, platform = process.platform, cpu = arch()) {
 function awsAsset(platform = process.platform, cpu = arch()) {
   if (platform === "darwin") return "https://awscli.amazonaws.com/AWSCLIV2.pkg";
   if (platform === "win32") return "https://awscli.amazonaws.com/AWSCLIV2.msi";
-  return `https://awscli.amazonaws.com/awscli-exe-linux-${cpu === "arm64" ? "aarch64" : "x86_64"}.zip`;
+  return `https://awscli.amazonaws.com/awscli-exe-linux-${
+    cpu === "arm64" ? "aarch64" : "x86_64"
+  }.zip`;
 }
 
 // The newest Node.js LTS release, from nodejs.org's index.
 async function latestNodeLts(fetchFn) {
-  const response = await fetchFn("https://nodejs.org/dist/index.json");
+  const response = await fetchWithRetry(
+    fetchFn,
+    "https://nodejs.org/dist/index.json",
+  );
   if (!response.ok) throw new Error(`nodejs.org answered ${response.status}`);
   const releases = await response.json();
-  const lts = releases.find((r) => r.lts && atLeast(parseVersion(r.version), MIN.node));
+  const lts = releases.find((r) =>
+    r.lts && atLeast(parseVersion(r.version), MIN.node)
+  );
   if (!lts) throw new Error("Couldn't find a Node.js LTS release");
   return lts.version;
 }
 
 // Installing
 
+// Retry network errors a few times: home Wi-Fi and CI runners both drop requests.
+async function fetchWithRetry(fetchFn, url, attempts = 4) {
+  for (let attempt = 1;; attempt++) {
+    try {
+      const response = await fetchFn(url);
+      if (!(response.status >= 500) || attempt === attempts) return response;
+    } catch (error) {
+      if (attempt === attempts) {
+        throw new Error(
+          `Couldn't download ${url}: ${error.cause?.message || error.message}`,
+        );
+      }
+    }
+    await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt));
+  }
+}
+
 async function download(fetchFn, url, dest, onProgress) {
-  const response = await fetchFn(url);
-  if (!response.ok || !response.body) throw new Error(`Download failed (${response.status}): ${url}`);
+  const response = await fetchWithRetry(fetchFn, url);
+  if (!response.ok || !response.body) {
+    throw new Error(`Download failed (${response.status}): ${url}`);
+  }
   const total = Number(response.headers.get("content-length")) || 0;
   let received = 0;
   await fsp.mkdir(path.dirname(dest), { recursive: true });
@@ -224,7 +276,9 @@ async function download(fetchFn, url, dest, onProgress) {
       if (onProgress && total) onProgress(received / total);
     }
   } finally {
-    await new Promise((resolve, reject) => file.end((error) => (error ? reject(error) : resolve())));
+    await new Promise((resolve, reject) =>
+      file.end((error) => (error ? reject(error) : resolve()))
+    );
   }
   return dest;
 }
@@ -248,7 +302,13 @@ function spawnChecked(command, args, { env, cwd, log } = {}) {
     child.on("error", reject);
     child.on("close", (code) => {
       if (code === 0) resolve(tail);
-      else reject(new Error(`${path.basename(command)} ${args.join(" ")} failed (exit ${code}):\n${tail.trim()}`));
+      else {reject(
+          new Error(
+            `${path.basename(command)} ${
+              args.join(" ")
+            } failed (exit ${code}):\n${tail.trim()}`,
+          ),
+        );}
     });
   });
 }
@@ -269,7 +329,9 @@ async function flatten(dest) {
   const entries = await fsp.readdir(dest, { withFileTypes: true });
   if (entries.length !== 1 || !entries[0].isDirectory()) return;
   const inner = path.join(dest, entries[0].name);
-  for (const name of await fsp.readdir(inner)) await fsp.rename(path.join(inner, name), path.join(dest, name));
+  for (const name of await fsp.readdir(inner)) {
+    await fsp.rename(path.join(inner, name), path.join(dest, name));
+  }
   await fsp.rmdir(inner);
 }
 
@@ -282,28 +344,47 @@ async function link(target, linkPath) {
 const INSTALLERS = {
   async uv({ toolsDir, fetchFn, temp, progress }) {
     const url = uvAsset();
-    const archive = await download(fetchFn, url, path.join(temp, path.basename(url)), progress);
+    const archive = await download(
+      fetchFn,
+      url,
+      path.join(temp, path.basename(url)),
+      progress,
+    );
     const dest = layout(toolsDir).uv;
     await extract(archive, dest);
     await flatten(dest);
     if (!IS_WIN) {
-      for (const name of ["uv", "uvx"]) await fsp.chmod(path.join(dest, name), 0o755).catch(() => {});
+      for (const name of ["uv", "uvx"]) {
+        await fsp.chmod(path.join(dest, name), 0o755).catch(() => {});
+      }
     }
   },
 
   async python({ toolsDir, env, log }) {
     const dirs = layout(toolsDir);
     const uv = which("uv", env.PATH);
-    const pyEnv = { ...env, UV_PYTHON_INSTALL_DIR: dirs.python, UV_PYTHON_PREFERENCE: "only-managed" };
-    await spawnChecked(uv, ["python", "install", PYTHON_VERSION], { env: pyEnv, log });
-    const found = (await spawnChecked(uv, ["python", "find", PYTHON_VERSION], { env: pyEnv })).trim().split(/\r?\n/)
+    const pyEnv = {
+      ...env,
+      UV_PYTHON_INSTALL_DIR: dirs.python,
+      UV_PYTHON_PREFERENCE: "only-managed",
+    };
+    await spawnChecked(uv, ["python", "install", PYTHON_VERSION], {
+      env: pyEnv,
+      log,
+    });
+    const found = (await spawnChecked(uv, ["python", "find", PYTHON_VERSION], {
+      env: pyEnv,
+    })).trim().split(/\r?\n/)
       .pop();
     // Put `python3` and `python` on the app's PATH, pointing at uv's managed Python.
     if (IS_WIN) {
       const shim = path.join(dirs.bin, "python.cmd");
       await fsp.mkdir(dirs.bin, { recursive: true });
       await fsp.writeFile(shim, `@"${found}" %*\r\n`);
-      await fsp.writeFile(path.join(dirs.bin, "python3.cmd"), `@"${found}" %*\r\n`);
+      await fsp.writeFile(
+        path.join(dirs.bin, "python3.cmd"),
+        `@"${found}" %*\r\n`,
+      );
     } else {
       await link(found, path.join(dirs.bin, "python3"));
       await link(found, path.join(dirs.bin, "python"));
@@ -313,7 +394,12 @@ const INSTALLERS = {
   async node({ toolsDir, fetchFn, temp, progress }) {
     const version = await latestNodeLts(fetchFn);
     const url = nodeAsset(version);
-    const archive = await download(fetchFn, url, path.join(temp, path.basename(url)), progress);
+    const archive = await download(
+      fetchFn,
+      url,
+      path.join(temp, path.basename(url)),
+      progress,
+    );
     const dest = layout(toolsDir).node;
     await extract(archive, dest);
     await flatten(dest);
@@ -339,7 +425,12 @@ const INSTALLERS = {
 
   async aws({ toolsDir, fetchFn, temp, progress, env, log }) {
     const url = awsAsset();
-    const file = await download(fetchFn, url, path.join(temp, path.basename(url)), progress);
+    const file = await download(
+      fetchFn,
+      url,
+      path.join(temp, path.basename(url)),
+      progress,
+    );
     const dest = layout(toolsDir).aws;
     await fsp.rm(dest, { recursive: true, force: true });
     if (process.platform === "linux") {
@@ -347,7 +438,13 @@ const INSTALLERS = {
       await extract(file, unpacked);
       await spawnChecked(
         path.join(unpacked, "aws", "install"),
-        ["--install-dir", path.join(dest, "v2"), "--bin-dir", path.join(dest, "bin"), "--update"],
+        [
+          "--install-dir",
+          path.join(dest, "v2"),
+          "--bin-dir",
+          path.join(dest, "bin"),
+          "--update",
+        ],
         { env, log },
       );
     } else if (process.platform === "darwin") {
@@ -367,21 +464,48 @@ const INSTALLERS = {
       await fsp.mkdir(dest, { recursive: true });
       await spawnChecked(
         "/usr/sbin/installer",
-        ["-pkg", file, "-target", "CurrentUserHomeDirectory", "-applyChoiceChangesXML", choices],
+        [
+          "-pkg",
+          file,
+          "-target",
+          "CurrentUserHomeDirectory",
+          "-applyChoiceChangesXML",
+          choices,
+        ],
         { env, log },
       );
-      await link(path.join(dest, "aws-cli", "aws"), path.join(dest, "bin", "aws"));
-      await link(path.join(dest, "aws-cli", "aws_completer"), path.join(dest, "bin", "aws_completer"));
+      await link(
+        path.join(dest, "aws-cli", "aws"),
+        path.join(dest, "bin", "aws"),
+      );
+      await link(
+        path.join(dest, "aws-cli", "aws_completer"),
+        path.join(dest, "bin", "aws_completer"),
+      );
     } else {
       // An administrative install unpacks the MSI into a folder without admin rights.
       await fsp.mkdir(dest, { recursive: true });
-      await spawnChecked("msiexec.exe", ["/a", file, "/qn", `TARGETDIR=${dest}`], { env, log });
+      await spawnChecked("msiexec.exe", [
+        "/a",
+        file,
+        "/qn",
+        `TARGETDIR=${dest}`,
+      ], { env, log });
     }
   },
 };
 
 // Install every tool in `ids` that isn't ready, in dependency order.
-async function install(ids, { toolsDir, fetchFn = globalThis.fetch, cdkVersion, onStatus = () => {}, log = () => {} }) {
+async function install(
+  ids,
+  {
+    toolsDir,
+    fetchFn = globalThis.fetch,
+    cdkVersion,
+    onStatus = () => {},
+    log = () => {},
+  },
+) {
   const temp = await fsp.mkdtemp(path.join(os.tmpdir(), "cdk-labs-"));
   try {
     for (const tool of TOOLS) {
@@ -396,11 +520,15 @@ async function install(ids, { toolsDir, fetchFn = globalThis.fetch, cdkVersion, 
           env,
           cdkVersion,
           log: (text) => log(tool.id, text),
-          progress: (fraction) => onStatus(tool.id, { state: "installing", progress: fraction }),
+          progress: (fraction) =>
+            onStatus(tool.id, { state: "installing", progress: fraction }),
         });
         onStatus(tool.id, { state: "installed" });
       } catch (error) {
-        onStatus(tool.id, { state: "failed", error: String(error.message || error) });
+        onStatus(tool.id, {
+          state: "failed",
+          error: String(error.message || error),
+        });
         throw error;
       }
     }

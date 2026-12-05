@@ -17,7 +17,9 @@ function sections(text) {
       continue;
     }
     const pair = /^([A-Za-z0-9_]+)\s*=\s*(.*)$/.exec(line);
-    if (current && pair) found.get(current)[pair[1].toLowerCase()] = pair[2].trim();
+    if (current && pair) {
+      found.get(current)[pair[1].toLowerCase()] = pair[2].trim();
+    }
   }
   return found;
 }
@@ -33,7 +35,8 @@ function read(file) {
 // [{ name, region, sso }] from ~/.aws/config and ~/.aws/credentials.
 function profiles(env = process.env, home = os.homedir()) {
   const configFile = env.AWS_CONFIG_FILE || path.join(home, ".aws", "config");
-  const credentialsFile = env.AWS_SHARED_CREDENTIALS_FILE || path.join(home, ".aws", "credentials");
+  const credentialsFile = env.AWS_SHARED_CREDENTIALS_FILE ||
+    path.join(home, ".aws", "credentials");
   const result = new Map();
   for (const [section, values] of sections(read(configFile))) {
     let name = null;
@@ -47,7 +50,9 @@ function profiles(env = process.env, home = os.homedir()) {
     });
   }
   for (const [section] of sections(read(credentialsFile))) {
-    if (!result.has(section)) result.set(section, { name: section, region: null, sso: false });
+    if (!result.has(section)) {
+      result.set(section, { name: section, region: null, sso: false });
+    }
   }
   return [...result.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
