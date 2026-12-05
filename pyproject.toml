@@ -37,6 +37,11 @@ packages = ["portal", "labkit"]
 [tool.ruff]
 line-length = 120
 
+[tool.ruff.format]
+# Code blocks in lesson Markdown are fragments (keyword arguments, partial
+# calls): formatting them as whole Python files changes their meaning.
+exclude = ["*.md"]
+
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]  # en dashes and curly quotes in prose are fine

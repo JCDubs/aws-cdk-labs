@@ -32,11 +32,20 @@ Add these **before** your function:
         log_group.grant_write(role)
 ```
 
-Then pass both to the function, next to `handler=...`:
+Then pass both to the function as two new keyword arguments, after `handler=...`:
 
 ```python
-role = (role,)
-log_group = (log_group,)
+        my_function = lambda_.Function(
+            self,
+            "HelloWorldFunction",
+            runtime=lambda_.Runtime.PYTHON_3_14,
+            handler="index.handler",
+            role=role,  # new
+            log_group=log_group,  # new
+            code=lambda_.Code.from_inline(
+                # ... your code, unchanged
+            ),
+        )
 ```
 :::
 ::: typescript
@@ -63,12 +72,21 @@ Add these **before** your function:
     logGroup.grantWrite(role);
 ```
 
-Then pass both to the function, next to `handler: ...`:
+Then pass both to the function as two new properties, after `handler: ...`:
 
 ```typescript
-      role,
-      logGroup,
+    const myFunction = new lambda.Function(this, "HelloWorldFunction", {
+      runtime: lambda.Runtime.NODEJS_24_X,
+      handler: "index.handler",
+      role, // new
+      logGroup, // new
+      code: lambda.Code.fromInline(`
+        // ... your code, unchanged
+      `),
+    });
 ```
+
+(`role` on its own is shorthand for `role: role`.)
 :::
 
 `grant_write` / `grantWrite` is how the CDK does least privilege: it adds exactly the permissions needed (`logs:CreateLogStream` and `logs:PutLogEvents` on that log group), so you never write IAM JSON by hand.
