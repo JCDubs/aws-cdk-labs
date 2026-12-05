@@ -47,7 +47,7 @@ jobs:
           npm ci --no-audit --no-fund --prefix desktop
       - name: Unit tests
         run: npm test --prefix desktop
-      - name: Smoke test: install every tool the way the app does
+      - name: "Smoke test: install every tool the way the app does"
         run: node desktop/scripts/smoke-tools.js
       - name: Build the installer (unsigned)
         working-directory: desktop
