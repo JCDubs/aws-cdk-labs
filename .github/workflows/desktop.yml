@@ -53,9 +53,20 @@ jobs:
         working-directory: desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          # macOS builds are ad-hoc signed (identity "-"), which uses no secrets, so
+          # it's safe on pull requests. Without a signature, Apple silicon Macs
+          # call the app "damaged" instead of offering Open Anyway.
+          CSC_FOR_PULL_REQUEST: "true"
         run: |
           node scripts/stage.mjs
           npx electron-builder ${{ matrix.target }} --publish never
+      - name: Check the macOS app's signature
+        if: runner.os == 'macOS'
+        working-directory: desktop
+        run: |
+          app=$(find dist -maxdepth 2 -name "*.app" -type d | head -1)
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dv "$app" 2>&1 | grep -i "signature=adhoc"
       - uses: actions/upload-artifact@v7
         with:
           name: installer-${{ matrix.os }}

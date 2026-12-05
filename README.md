@@ -14,7 +14,7 @@ On first launch, the app looks for the tools the labs use: Node.js, the AWS CDK 
 
 The installers aren't code-signed yet, so your computer warns you the first time:
 
-- **macOS:** right-click the app, choose **Open**, then **Open** again.
+- **macOS:** open the app once and dismiss the warning, then go to **System Settings › Privacy & Security** and click **Open Anyway**. If macOS says the app is damaged, run `xattr -dr com.apple.quarantine "/Applications/AWS CDK Labs.app"` in Terminal, then open it again.
 - **Windows:** on the SmartScreen warning, choose **More info**, then **Run anyway**.
 
 Your projects are kept in the app's data folder (**Labs › Open your projects folder**). To build the app yourself, see [desktop/README.md](desktop/README.md).
