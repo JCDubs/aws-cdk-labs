@@ -1,0 +1,45 @@
+{
+  "number": 1,
+  "emoji": "🦄",
+  "title": "Wild Rydes, Rebuilt in CDK: A Serverless Web App",
+  "track": "Serverless",
+  "difficulty": "Beginner",
+  "duration": "2 hours",
+  "summary": "Rebuild the Wild Rydes serverless web application workshop (a static site, Cognito sign-up, a ride-request API and a DynamoDB table) as one tested, cdk-nag-checked CDK stack, then prove it works with a lab check that requests a unicorn.",
+  "outcomes": [
+    "Host a static site in a private S3 bucket behind CloudFront with origin access control",
+    "Add Cognito sign-up and sign-in, and protect an API Gateway REST API with a Cognito authorizer",
+    "Write a Lambda function with a least-privilege role that can only put items in one DynamoDB table",
+    "Pass deploy-time values (pool IDs, API URL) to a website without hard-coding them",
+    "Lock CORS down to your own site and validate request bodies in API Gateway",
+    "Test the stack with assertions, guard it with cdk-nag from the first synth, and verify it with a lab check"
+  ],
+  "services": [
+    "Amazon S3",
+    "Amazon CloudFront",
+    "Amazon Cognito",
+    "Amazon API Gateway",
+    "AWS Lambda",
+    "Amazon DynamoDB",
+    "s3deploy.BucketDeployment",
+    "cognito.UserPool",
+    "apigateway.CognitoUserPoolsAuthorizer",
+    "dynamodb.TableV2",
+    "cdk-nag"
+  ],
+  "sourceLabs": [
+    {
+      "title": "Wild Rydes Serverless Web Application Workshop",
+      "url": "https://webapp.serverlessworkshops.io/"
+    },
+    {
+      "title": "Workshop source: aws-samples/aws-serverless-webapp-workshop",
+      "url": "https://github.com/aws-samples/aws-serverless-webapp-workshop"
+    }
+  ],
+  "prerequisites": [
+    "00-console-to-code"
+  ],
+  "status": "draft",
+  "projectFolder": "wild-rydes"
+}

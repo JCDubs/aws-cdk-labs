@@ -1,0 +1,18 @@
+{
+  "title": "Host the website on S3 and CloudFront",
+  "kind": "code",
+  "files": {
+    "python": [
+      "wild-rydes/wild_rydes/wild_rydes_stack.py"
+    ],
+    "typescript": [
+      "wild-rydes/lib/wild-rydes-stack.ts"
+    ]
+  },
+  "commands": [
+    {
+      "run": "cdk synth",
+      "needsAws": false
+    }
+  ]
+}

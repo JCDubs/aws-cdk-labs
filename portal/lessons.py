@@ -57,13 +57,14 @@ class Command:
     they use non-interactive flags (``--require-approval never``, ``--force``).
     """
 
-    run: dict[str, str]  # language -> shell command
+    run: dict[str, str]  # language -> shell command (a language may be missing)
     needs_aws: bool = True
     may_fail: bool = False  # e.g. a synth that's meant to show cdk-nag errors
     before: bool = False  # run before the task's solution is applied (e.g. `cdk init` needs an empty folder)
 
     def for_language(self, language: str) -> str:
-        return self.run[language].replace("{Language}", LANGUAGES[language]["suffix"])
+        """The command for this language, or "" if this command is for the other language only."""
+        return self.run.get(language, "").replace("{Language}", LANGUAGES[language]["suffix"])
 
 
 @dataclass
@@ -148,7 +149,10 @@ def load_task(path: Path) -> Task:
     meta = json.loads((path / "task.json").read_text(encoding="utf-8"))
     commands = []
     for c in meta.get("commands", []):
-        run = {lang: c["run"] for lang in LANGUAGES} if "run" in c else {lang: c[lang] for lang in LANGUAGES}
+        # A command can be for one language only (an npm install the Python project doesn't need).
+        run = (
+            {lang: c["run"] for lang in LANGUAGES} if "run" in c else {lang: c[lang] for lang in LANGUAGES if lang in c}
+        )
         commands.append(
             Command(
                 run=run,

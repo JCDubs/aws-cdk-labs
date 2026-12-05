@@ -1,0 +1,19 @@
+{
+  "title": "Test your stack",
+  "kind": "code",
+  "files": {
+    "python": [
+      "wild-rydes/tests/unit/test_wild_rydes_stack.py"
+    ],
+    "typescript": [
+      "wild-rydes/test/wild-rydes.test.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "pip install -r requirements-dev.txt && python -m pytest",
+      "typescript": "npm test",
+      "needsAws": false
+    }
+  ]
+}

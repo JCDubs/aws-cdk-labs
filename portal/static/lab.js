@@ -447,6 +447,8 @@ function languageFor(path) {
   if (path.endsWith(".js")) return "javascript";
   if (path.endsWith(".json")) return "json";
   if (path.endsWith(".md")) return "markdown";
+  if (path.endsWith(".html")) return "html";
+  if (path.endsWith(".css")) return "css";
   return "plaintext";
 }
 

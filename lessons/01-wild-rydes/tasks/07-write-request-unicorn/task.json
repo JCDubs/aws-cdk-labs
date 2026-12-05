@@ -1,0 +1,24 @@
+{
+  "title": "Write the RequestUnicorn function",
+  "kind": "code",
+  "files": {
+    "python": [
+      "wild-rydes/lambda/request_unicorn.py",
+      "wild-rydes/wild_rydes/wild_rydes_stack.py"
+    ],
+    "typescript": [
+      "wild-rydes/lambda/request-unicorn.ts",
+      "wild-rydes/lib/wild-rydes-stack.ts"
+    ]
+  },
+  "commands": [
+    {
+      "typescript": "npm install @aws-sdk/client-dynamodb @aws-sdk/lib-dynamodb && npm install --save-dev esbuild @types/aws-lambda",
+      "needsAws": false
+    },
+    {
+      "run": "cdk synth",
+      "needsAws": false
+    }
+  ]
+}
