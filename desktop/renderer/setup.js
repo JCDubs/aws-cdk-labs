@@ -32,9 +32,7 @@ function render() {
       setRow(
         tool.id,
         "ready",
-        `${tool.found.version}${
-          tool.found.fromApp ? " (installed by the app)" : ""
-        }`,
+        `${tool.found.version}${tool.found.fromApp ? " (installed by the app)" : ""}`,
       );
     } else if (tool.found) {
       setRow(
@@ -59,16 +57,12 @@ function render() {
   select.innerHTML = "";
   const none = document.createElement("option");
   none.value = "";
-  none.textContent = state.profiles.length
-    ? "Choose a profile…"
-    : "No profiles found";
+  none.textContent = state.profiles.length ? "Choose a profile…" : "No profiles found";
   select.appendChild(none);
   for (const profile of state.profiles) {
     const option = document.createElement("option");
     option.value = profile.name;
-    option.textContent = `${profile.name}${profile.sso ? " (SSO)" : ""}${
-      profile.region ? `, ${profile.region}` : ""
-    }`;
+    option.textContent = `${profile.name}${profile.sso ? " (SSO)" : ""}${profile.region ? `, ${profile.region}` : ""}`;
     select.appendChild(option);
   }
   select.value = state.settings.profile;
@@ -78,9 +72,7 @@ function render() {
 
   const toDo = state.tools.filter((t) => !t.ready).length +
     (state.serverReady ? 0 : 1);
-  $("go").textContent = toDo
-    ? "Set up and open the labs"
-    : "Save and open the labs";
+  $("go").textContent = toDo ? "Set up and open the labs" : "Save and open the labs";
   $("go").disabled = false;
   $("message").textContent = toDo
     ? "The first set-up downloads a few hundred megabytes and takes a few minutes."
@@ -95,14 +87,10 @@ bridge.onStatus((id, status) => {
     setRow(
       id,
       "busy",
-      status.progress
-        ? `Downloading… ${Math.round(status.progress * 100)}%`
-        : "Installing…",
+      status.progress ? `Downloading… ${Math.round(status.progress * 100)}%` : "Installing…",
     );
     bar.hidden = !status.progress;
-    bar.firstElementChild.style.width = `${
-      Math.round((status.progress || 0) * 100)
-    }%`;
+    bar.firstElementChild.style.width = `${Math.round((status.progress || 0) * 100)}%`;
   } else if (status.state === "installed") {
     bar.hidden = true;
     setRow(id, "ready", "Installed");
@@ -138,9 +126,7 @@ $("go").addEventListener("click", async () => {
     });
   } catch (error) {
     $("message").className = "message fail";
-    $("message").textContent = `Set-up stopped: ${
-      String(error.message || error).split("\n")[0]
-    }`;
+    $("message").textContent = `Set-up stopped: ${String(error.message || error).split("\n")[0]}`;
     $("log-box").open = true;
     $("go").disabled = false;
     $("go").textContent = "Try again";

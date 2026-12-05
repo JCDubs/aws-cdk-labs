@@ -2,8 +2,7 @@
 // the lab server (the repo's Python app) in a window of its own.
 "use strict";
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, net, session, shell } =
-  require("electron");
+const { app, BrowserWindow, Menu, dialog, ipcMain, net, session, shell } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const tools = require("./lib/tools");
@@ -12,9 +11,7 @@ const server = require("./lib/server");
 
 // In development the repo itself is the lab; in the installed app it's a copy
 // in the app's resources (read-only).
-const LABS_DIR = app.isPackaged
-  ? path.join(process.resourcesPath, "labs")
-  : path.resolve(__dirname, "..");
+const LABS_DIR = app.isPackaged ? path.join(process.resourcesPath, "labs") : path.resolve(__dirname, "..");
 const DATA_DIR = process.env.CDK_LABS_DATA_DIR || app.getPath("userData");
 const TOOLS_DIR = path.join(DATA_DIR, "tools");
 const SETTINGS_FILE = path.join(DATA_DIR, "settings.json");
@@ -165,8 +162,7 @@ ipcMain.handle("labs:state", async () => {
 });
 
 ipcMain.handle("labs:setup", async (_event, choice) => {
-  const send = (id, status) =>
-    setupWindow && setupWindow.webContents.send("labs:status", id, status);
+  const send = (id, status) => setupWindow && setupWindow.webContents.send("labs:status", id, status);
   const settings = {
     ...readSettings(),
     profile: choice.profile || "",

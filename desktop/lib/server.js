@@ -114,9 +114,7 @@ async function start({ labsDir, env, onLog = () => {}, timeoutMs = 120000 }) {
       stop();
       reject(
         new Error(
-          `The lab server didn't start within ${
-            timeoutMs / 1000
-          } seconds.\n${output}`,
+          `The lab server didn't start within ${timeoutMs / 1000} seconds.\n${output}`,
         ),
       );
     }, timeoutMs);

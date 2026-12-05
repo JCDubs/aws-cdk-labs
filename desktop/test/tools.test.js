@@ -64,8 +64,7 @@ test("the newest LTS is picked from nodejs.org's index", async () => {
     { version: "v24.11.1", lts: "Krypton" },
     { version: "v22.20.0", lts: "Jod" },
   ];
-  const fetchFn = () =>
-    Promise.resolve({ ok: true, json: () => Promise.resolve(index) });
+  const fetchFn = () => Promise.resolve({ ok: true, json: () => Promise.resolve(index) });
   assert.equal(await tools.latestNodeLts(fetchFn), "v24.11.1");
 });
 

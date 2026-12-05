@@ -52,9 +52,7 @@ function appBinDirs(toolsDir) {
     dirs.uv,
     IS_WIN ? dirs.npm : path.join(dirs.npm, "bin"),
     IS_WIN ? dirs.node : path.join(dirs.node, "bin"),
-    IS_WIN
-      ? path.join(dirs.aws, "Amazon", "AWSCLIV2")
-      : path.join(dirs.aws, "bin"),
+    IS_WIN ? path.join(dirs.aws, "Amazon", "AWSCLIV2") : path.join(dirs.aws, "bin"),
   ];
 }
 
@@ -92,17 +90,14 @@ function run(command, args, { env, cwd, timeout = 20000 } = {}) {
         windowsHide: true,
         shell: IS_WIN && /\.(cmd|bat)$/i.test(command),
       },
-      (error, stdout, stderr) =>
-        resolve({ ok: !error, out: `${stdout}${stderr}`.trim() }),
+      (error, stdout, stderr) => resolve({ ok: !error, out: `${stdout}${stderr}`.trim() }),
     );
   });
 }
 
 // Find a command on a PATH string, like `which`.
 function which(name, pathString) {
-  const exts = IS_WIN
-    ? (process.env.PATHEXT || ".EXE;.CMD;.BAT").split(";")
-    : [""];
+  const exts = IS_WIN ? (process.env.PATHEXT || ".EXE;.CMD;.BAT").split(";") : [""];
   for (const dir of pathString.split(path.delimiter)) {
     if (!dir) continue;
     for (const ext of exts) {
@@ -218,9 +213,7 @@ function nodeAsset(version, platform = process.platform, cpu = arch()) {
 function awsAsset(platform = process.platform, cpu = arch()) {
   if (platform === "darwin") return "https://awscli.amazonaws.com/AWSCLIV2.pkg";
   if (platform === "win32") return "https://awscli.amazonaws.com/AWSCLIV2.msi";
-  return `https://awscli.amazonaws.com/awscli-exe-linux-${
-    cpu === "arm64" ? "aarch64" : "x86_64"
-  }.zip`;
+  return `https://awscli.amazonaws.com/awscli-exe-linux-${cpu === "arm64" ? "aarch64" : "x86_64"}.zip`;
 }
 
 // The newest Node.js LTS release, from nodejs.org's index.
@@ -231,9 +224,7 @@ async function latestNodeLts(fetchFn) {
   );
   if (!response.ok) throw new Error(`nodejs.org answered ${response.status}`);
   const releases = await response.json();
-  const lts = releases.find((r) =>
-    r.lts && atLeast(parseVersion(r.version), MIN.node)
-  );
+  const lts = releases.find((r) => r.lts && atLeast(parseVersion(r.version), MIN.node));
   if (!lts) throw new Error("Couldn't find a Node.js LTS release");
   return lts.version;
 }
@@ -276,9 +267,7 @@ async function download(fetchFn, url, dest, onProgress) {
       if (onProgress && total) onProgress(received / total);
     }
   } finally {
-    await new Promise((resolve, reject) =>
-      file.end((error) => (error ? reject(error) : resolve()))
-    );
+    await new Promise((resolve, reject) => file.end((error) => (error ? reject(error) : resolve())));
   }
   return dest;
 }
@@ -304,9 +293,7 @@ function spawnChecked(command, args, { env, cwd, log } = {}) {
       if (code === 0) resolve(tail);
       else {reject(
           new Error(
-            `${path.basename(command)} ${
-              args.join(" ")
-            } failed (exit ${code}):\n${tail.trim()}`,
+            `${path.basename(command)} ${args.join(" ")} failed (exit ${code}):\n${tail.trim()}`,
           ),
         );}
     });
@@ -520,8 +507,7 @@ async function install(
           env,
           cdkVersion,
           log: (text) => log(tool.id, text),
-          progress: (fraction) =>
-            onStatus(tool.id, { state: "installing", progress: fraction }),
+          progress: (fraction) => onStatus(tool.id, { state: "installing", progress: fraction }),
         });
         onStatus(tool.id, { state: "installed" });
       } catch (error) {

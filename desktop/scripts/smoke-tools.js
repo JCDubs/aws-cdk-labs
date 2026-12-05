@@ -22,9 +22,7 @@ const tools = require("../lib/tools");
   // Only the app's own folders, so nothing on the runner can stand in for them.
   const appOnly = tools.appBinDirs(toolsDir).join(path.delimiter) +
     path.delimiter +
-    (process.platform === "win32"
-      ? `${process.env.SystemRoot}\\System32`
-      : "/usr/bin:/bin");
+    (process.platform === "win32" ? `${process.env.SystemRoot}\\System32` : "/usr/bin:/bin");
   const found = await tools.detect(toolsDir, appOnly);
   let failed = false;
   for (const tool of found) {
