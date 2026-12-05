@@ -37,7 +37,9 @@ Not sure which Mac you have? Open the Apple menu and choose **About This Mac**: 
 
 The first launch downloads a few hundred megabytes of tools and takes a few minutes. Later launches start in seconds.
 
-**Development builds.** Every change to `main` also builds installers. If you're signed in to GitHub, open the latest successful run of the [desktop workflow on main](https://github.com/JCDubs/aws-cdk-labs/actions/workflows/desktop.yml?query=branch%3Amain+is%3Asuccess) and download from **Artifacts** at the bottom: `installer-macos-latest` (Apple silicon), `installer-macos-15-intel`, `installer-windows-latest` or `installer-ubuntu-latest`. Each is a zip with the installers inside.
+A new release is published every time a change is merged into `main`, so the latest release is always the newest app.
+
+**Development builds.** Pull requests build installers too. If you're signed in to GitHub, open a successful run of the [desktop workflow](https://github.com/JCDubs/aws-cdk-labs/actions/workflows/desktop.yml?query=is%3Asuccess) and download from **Artifacts** at the bottom: `installer-macos-latest` (Apple silicon), `installer-macos-15-intel`, `installer-windows-latest` or `installer-ubuntu-latest`. Each is a zip with the installers inside.
 
 ### Opening the app for the first time
 
