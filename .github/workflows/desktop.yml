@@ -1,20 +1,38 @@
 name: desktop
 # The desktop app: unit tests and a tool-install smoke test on Windows, macOS and
-# Linux, then unsigned installers for each. Pushing a tag like v0.1.0 also
-# attaches the installers to a GitHub release.
+# Linux, then unsigned installers for each. Every merge to main also publishes a
+# GitHub release with the installers, versioned <major>.<minor>.<commits on main>
+# from desktop/package.json.
 on:
   pull_request:
   push:
     branches: [main]
-    tags: ["v*"]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: desktop-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a release half-way; pull request runs make way for newer pushes.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the commit count is the patch number
+      - id: version
+        run: |
+          base=$(node -p "require('./desktop/package.json').version.split('.').slice(0, 2).join('.')")
+          echo "version=$base.$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+          release=${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
@@ -49,6 +67,8 @@ jobs:
         run: npm test --prefix desktop
       - name: "Smoke test: install every tool the way the app does"
         run: node desktop/scripts/smoke-tools.js
+      - name: Set the app version
+        run: npm pkg set version=${{ needs.version.outputs.version }} --prefix desktop
       - name: Build the installer (unsigned)
         working-directory: desktop
         env:
@@ -80,19 +100,25 @@ jobs:
           retention-days: 14
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    if: needs.version.outputs.release == 'true'
+    needs: [version, build]
     runs-on: ubuntu-latest
     permissions:
-      contents: write # creates the release
+      contents: write # creates the tag and the release
     steps:
       - uses: actions/download-artifact@v8
         with:
           path: installers
           merge-multiple: true
-      - name: Create the release
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.version.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" installers/* \
-            --repo "$GITHUB_REPOSITORY" --title "AWS CDK Labs $GITHUB_REF_NAME" --generate-notes --draft
+          ls -l installers
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" installers/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" installers/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "AWS CDK Labs $TAG" --generate-notes --latest
+          fi

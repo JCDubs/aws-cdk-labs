@@ -53,9 +53,15 @@ function cdkVersion() {
     "latest";
 }
 
-// The lab's Python packages are installed for this version of the app.
+// The lab's Python packages match the installed app's uv.lock. Keyed on the lock
+// file, not the app version, so an update that doesn't change them skips setup.
+function serverStamp() {
+  const lock = fs.readFileSync(path.join(LABS_DIR, "uv.lock"));
+  return require("node:crypto").createHash("sha256").update(lock).digest("hex");
+}
+
 function serverReady(settings) {
-  return settings.serverFor === app.getVersion() &&
+  return settings.serverFor === serverStamp() &&
     fs.existsSync(path.join(DATA_DIR, "python-env"));
 }
 
@@ -252,7 +258,7 @@ ipcMain.handle("labs:setup", async (_event, choice) => {
         server.syncArgs(LABS_DIR),
         { env, cwd: LABS_DIR, log },
       );
-      settings.serverFor = app.getVersion();
+      settings.serverFor = serverStamp();
       writeSettings(settings);
       send("server", { state: "installed" });
     } catch (error) {
