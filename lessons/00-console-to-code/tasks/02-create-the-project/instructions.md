@@ -60,7 +60,7 @@ source .venv/bin/activate
 | `node_modules/` | The installed libraries. `cdk init` ran `npm install` for you |
 :::
 
-`cdk init` would normally also run `git init`. It skips that here because your workspace is already inside this repo's git checkout.
+`cdk init` also runs `git init`, so your project starts as a Git repository. It skips that if Git isn't installed, or if the folder is already inside one (as it is when you run the lab from a clone of the repo).
 
 ### 3. Look at your app
 

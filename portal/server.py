@@ -140,7 +140,10 @@ class Portal:
         for lesson in all_lessons:
             tracks.setdefault(lesson.track, []).append(lesson)
         page = TEMPLATES.get_template("home.html").render(
-            tracks=tracks, lesson_count=len(all_lessons), creds=credentials.summarise()
+            tracks=tracks,
+            lesson_count=len(all_lessons),
+            creds=credentials.summarise(),
+            desktop=os.environ.get("LABS_APP") == "desktop",
         )
         return HTMLResponse(page)
 
@@ -155,6 +158,7 @@ class Portal:
             lesson=lesson,
             config=json.dumps(config),
             creds=credentials.summarise(),
+            desktop=os.environ.get("LABS_APP") == "desktop",
             overview=render_markdown(overview_markdown(lesson.readme.read_text(encoding="utf-8"))),
         )
         return HTMLResponse(page)
@@ -289,6 +293,8 @@ def create_app(
         return wrapped
 
     api = "/api/lessons/{lesson}"
+    # The editor and terminal libraries: node_modules in the repo, vendor/ in the desktop app.
+    vendor = root / "vendor" if (root / "vendor").is_dir() else root / "node_modules"
     routes = [
         Route("/", guarded(portal.home)),
         Route("/lesson/{lesson}", guarded(portal.lesson_page)),
@@ -301,10 +307,8 @@ def create_app(
         Route(f"{api}/tasks/{{task}}/check", guarded(portal.check), methods=["POST"]),
         WebSocketRoute(f"{api}/terminal", portal.terminal),
         Mount("/static", StaticFiles(directory=HERE / "static"), name="static"),
-        Mount("/vendor/xterm", StaticFiles(directory=root / "node_modules" / "@xterm", check_dir=False)),
-        Mount(
-            "/vendor/monaco", StaticFiles(directory=root / "node_modules" / "monaco-editor" / "min", check_dir=False)
-        ),
+        Mount("/vendor/xterm", StaticFiles(directory=vendor / "@xterm", check_dir=False)),
+        Mount("/vendor/monaco", StaticFiles(directory=vendor / "monaco-editor" / "min", check_dir=False)),
     ]
     app = Starlette(routes=routes, middleware=[Middleware(Guard, token=token, port_hosts=hosts)])
     app.state.token = token

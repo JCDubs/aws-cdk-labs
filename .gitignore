@@ -20,3 +20,6 @@ build/
 
 # Learners' lesson workspaces
 workspace/
+
+# Desktop app builds
+desktop/dist/

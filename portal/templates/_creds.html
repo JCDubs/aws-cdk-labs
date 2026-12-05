@@ -6,5 +6,5 @@
   </dl>
   {% for warning in creds.warnings %}<p class="warning">{{ warning }}</p>{% endfor %}
   <p class="hint">The first task in each lesson checks who you're signed in as. To change account,
-  stop the server and run <code>./start.sh --profile &lt;name&gt; --region &lt;region&gt;</code>.</p>
+  {% if desktop %}open <strong>Labs › Settings and tools</strong> from the menu.{% else %}stop the server and run <code>./start.sh --profile &lt;name&gt; --region &lt;region&gt;</code>.{% endif %}</p>
 </aside>

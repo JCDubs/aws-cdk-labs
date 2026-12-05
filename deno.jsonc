@@ -1,7 +1,7 @@
 {
-  "fmt": { "lineWidth": 120, "include": ["lessons/**/*.ts", "portal/static/*.js"] },
+  "fmt": { "lineWidth": 120, "include": ["lessons/**/*.ts", "portal/static/*.js", "desktop/*.js", "desktop/lib/", "desktop/renderer/", "desktop/scripts/", "desktop/test/"] },
   "lint": {
-    "include": ["lessons/**/*.ts", "portal/static/*.js"],
+    "include": ["lessons/**/*.ts", "portal/static/*.js", "desktop/*.js", "desktop/lib/", "desktop/renderer/", "desktop/scripts/", "desktop/test/"],
     // Solutions are snapshots part-way through a lesson, so a variable the next task uses can look unused.
     "rules": { "exclude": ["no-unused-vars"] }
   }

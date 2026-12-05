@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'">
+    <title>AWS CDK Labs: Settings and tools</title>
+    <link rel="stylesheet" href="setup.css">
+  </head>
+  <body>
+    <main>
+      <p class="brand"><span class="brand-mark">&lt;/&gt;</span> AWS CDK Labs</p>
+      <h1>Set up your lab</h1>
+      <p
+        class="lede">The labs use the same tools you'd use on a real project. Anything missing is downloaded into the app's own folder: nothing on your computer changes, and you don't need admin rights.</p>
+
+      <section>
+        <h2>Tools</h2>
+        <ul class="tools" id="tools">
+          <li class="loading">Looking for your tools…</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Your AWS account</h2>
+        <p
+          class="hint">Choose the profile the labs deploy with. Use an account you can experiment in, ideally an IAM Identity Center (SSO) profile. The labs never ask for access keys.</p>
+        <div class="fields">
+          <label for="profile">Profile</label>
+          <select id="profile"></select>
+          <label for="region">Region</label>
+          <input id="region" placeholder="From your profile, for example eu-west-2" spellcheck="false"
+            autocomplete="off">
+        </div>
+        <p class="hint" id="no-profiles"
+          hidden>No profiles yet. That's fine: open the labs and the first lesson shows you how to create one with <code>aws configure sso</code> in the lab's terminal. Then come back here from <strong>Labs › Settings and tools</strong>.</p>
+      </section>
+
+      <div class="actions">
+        <p id="message" class="message" role="status" aria-live="polite"></p>
+        <button id="go" class="primary" type="button" disabled>Set up and open the labs</button>
+      </div>
+
+      <details id="log-box">
+        <summary>Details</summary>
+        <pre id="log"></pre>
+      </details>
+      <p class="footer">Your projects and the downloaded tools live in <a href="#" id="data-dir"></a>.</p>
+    </main>
+    <script src="setup.js"></script>
+  </body>
+</html>

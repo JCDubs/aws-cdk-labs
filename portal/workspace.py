@@ -18,7 +18,9 @@ from pathlib import Path
 from .lessons import LANGUAGES, Lesson, Task
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-WORKSPACES = REPO_ROOT / "workspace"
+# The desktop app keeps learners' projects in its own data folder, because the
+# app's install folder is read-only.
+WORKSPACES = Path(os.environ.get("LABS_WORKSPACES") or REPO_ROOT / "workspace")
 HIDDEN_PARTS = {".labs", "cdk.out", "node_modules", "__pycache__", ".pytest_cache", ".venv"}
 EDITABLE_SUFFIXES = {".py", ".ts", ".json", ".md", ".txt", ".toml", ".yml", ".yaml"}
 MAX_FILE_BYTES = 512 * 1024

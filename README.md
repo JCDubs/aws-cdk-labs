@@ -2,11 +2,26 @@
 
 AWS publishes excellent hands-on labs and workshops, but most of them are console click-throughs. This repo redoes them as code. Each lesson reaches the same result as an AWS lab using the **AWS CDK**, with the habits you'd want in a real project: tests, cdk-nag guardrails, an automated **lab check** that proves the result, and a CI pipeline that deploys without stored keys.
 
-Every lesson is a hands-on lab in **Python** or **TypeScript**: you pick the language. One command opens a local web page that lists the lessons. Each lab page has its tasks along the top, the lesson on the left, and your project on the right: a file explorer, a code editor and a terminal. You write the code, press **Check**, and each task gets a green tick when it's done.
+Every lesson is a hands-on lab in **Python** or **TypeScript**: you pick the language. Run the labs as a **desktop app** for Windows, macOS or Linux, or from a clone of this repo with one command. Each lab page has its tasks along the top, the lesson on the left, and your project on the right: a file explorer, a code editor and a terminal. You write the code, press **Check**, and each task gets a green tick when it's done.
 
 ![The lessons home page](docs/images/home.png)
 
-## Before you start
+## The desktop app
+
+The easiest way in. Download the installer for your computer from the [latest release](https://github.com/JCDubs/aws-cdk-labs/releases) and open it.
+
+On first launch, the app looks for the tools the labs use: Node.js, the AWS CDK CLI, Python, uv and the AWS CLI. Anything missing or too old is downloaded into the app's own folder, so you don't need admin rights and nothing else on your computer changes. Then choose your AWS profile and Region, and the labs open. Change them later in **Labs › Settings and tools**.
+
+The installers aren't code-signed yet, so your computer warns you the first time:
+
+- **macOS:** right-click the app, choose **Open**, then **Open** again.
+- **Windows:** on the SmartScreen warning, choose **More info**, then **Run anyway**.
+
+Your projects are kept in the app's data folder (**Labs › Open your projects folder**). To build the app yourself, see [desktop/README.md](desktop/README.md).
+
+## Run it from the repo
+
+### Before you start
 
 You need:
 
@@ -17,7 +32,7 @@ You need:
 
 You don't need to install Python or the CDK CLI yourself. The start script installs pinned versions inside the repo.
 
-## Quick start
+### Quick start
 
 ```bash
 git clone https://github.com/JCDubs/aws-cdk-labs.git
@@ -80,6 +95,7 @@ lessons/
         solution/        # the finished files, per language
 labkit/checks.py       # helpers for checks: synthesise, read templates, call AWS
 portal/                # the local web app (Starlette) and the launcher
+desktop/               # the desktop app (Electron): tool setup, then the same web app in a window
 scripts/               # run every lesson's checks, check lesson structure, scaffold a lesson
 docs/lesson-standard.md
 start.sh / start.ps1

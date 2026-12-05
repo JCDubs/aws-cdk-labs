@@ -6,14 +6,9 @@ The **terminal** at the bottom right is a real shell, already in your folder for
 
 ### Your AWS credentials
 
-The lab never asks for access keys. Everything (the CDK CLI and the checks) uses the credentials the start script was given, usually an IAM Identity Center (SSO) profile:
+The lab never asks for access keys. Everything (the CDK CLI and the checks) uses the AWS profile the lab was started with, ideally an IAM Identity Center (SSO) profile. In the desktop app, you choose it in **Settings and tools**; from the repo, it's `./start.sh --profile <name> --region <region>`.
 
-```bash
-aws sso login --profile <name>
-./start.sh --profile <name> --region <region>
-```
-
-Use an account you can experiment in, not production. If your session expires, run `aws sso login --profile <name>` in the terminal; there's no need to restart the lab.
+No profile yet? Create one in this terminal with `aws configure sso`, then choose it in Settings. Use an account you can experiment in, not production. If your session expires, run `aws sso login --profile <name>` in the terminal; there's no need to restart the lab.
 
 ### Your task
 

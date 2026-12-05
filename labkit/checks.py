@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import traceback
@@ -49,8 +50,10 @@ def fail(message: str) -> None:
 
 
 def cdk_cli() -> str:
+    """The repo's pinned CDK CLI, or the one on PATH (the desktop app installs its own)."""
     name = "cdk.cmd" if os.name == "nt" else "cdk"
-    return str(REPO_ROOT / "node_modules" / ".bin" / name)
+    pinned = REPO_ROOT / "node_modules" / ".bin" / name
+    return str(pinned) if pinned.exists() else shutil.which("cdk") or name
 
 
 @dataclass
