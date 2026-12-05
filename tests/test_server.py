@@ -186,3 +186,20 @@ def test_terminal_needs_the_cookie(anonymous):
         anonymous.websocket_connect(f"{API}/terminal?language=python", headers=WS_HEADERS),
     ):
         pass
+
+
+def test_lessons_and_labkit_can_come_from_downloaded_content(tmp_path):
+    # The desktop app points LABS_CONTENT_DIR at lessons it downloaded from GitHub.
+    content = tmp_path / "content"
+    shutil.copytree(FIXTURES / "lessons", content / "lessons")
+    script = (
+        "from starlette.testclient import TestClient\n"
+        "from portal.server import create_app\n"
+        "from portal.workspace import CONTENT_ROOT\n"
+        "client = TestClient(create_app(token='t', port=8899), base_url='http://127.0.0.1:8899')\n"
+        "client.get('/?token=t')\n"
+        "print(CONTENT_ROOT.name, '90-fixture' in client.get('/').text)\n"
+    )
+    env = {**os.environ, "LABS_CONTENT_DIR": str(content)}
+    out = subprocess.run([sys.executable, "-c", script], cwd=ROOT, env=env, capture_output=True, text=True, check=True)
+    assert out.stdout.split() == ["content", "True"]

@@ -10,7 +10,7 @@ Every lesson is a hands-on lab in **Python** or **TypeScript**: you pick the lan
 
 The easiest way in. Download the installer for your computer from the [latest release](https://github.com/JCDubs/aws-cdk-labs/releases) and open it.
 
-On first launch, the app looks for the tools the labs use: Node.js, the AWS CDK CLI, Python, uv and the AWS CLI. Anything missing or too old is downloaded into the app's own folder, so you don't need admin rights and nothing else on your computer changes. Then choose your AWS profile and Region, and the labs open. Change them later in **Labs › Settings and tools**.
+On first launch, the app looks for the tools the labs use: Node.js, the AWS CDK CLI, Python, uv and the AWS CLI. Anything missing or too old is downloaded into the app's own folder, so you don't need admin rights and nothing else on your computer changes. Then choose your AWS profile and Region, and the labs open. Change them later in **Labs › Settings and tools**. Each time it starts, the app downloads any new or fixed lessons from this repo, so you only reinstall for a new version of the app itself.
 
 The installers aren't code-signed yet, so your computer warns you the first time:
 

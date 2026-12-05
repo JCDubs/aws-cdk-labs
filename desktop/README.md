@@ -25,8 +25,28 @@ runs the same Python server as `./start.sh` and shows it in a window of its own.
    first on PATH, so the lab's terminal uses them too. Links to other sites open
    in the learner's browser; the window can't navigate anywhere else.
 
-The app's data folder holds `tools/`, `python-env/` (the server's packages),
-`workspace/` (the learner's projects) and `settings.json`. The installed app
+3. **Lesson updates.** Each time it starts, the installed app checks the repo's
+   `main` branch for a new commit. It reads Git's refs list, so GitHub's API rate
+   limit doesn't apply. If there is one, it downloads that commit's `lessons/`
+   and `labkit/` into `content/<commit>/` and the server uses them, so lesson
+   fixes arrive without a reinstall. **Labs › Check for new lessons** does the
+   same on demand and reloads the lab.
+   - A download is only used once it's complete and its lessons parse; the
+     previous version is kept.
+   - With no network, the app uses the lessons it last downloaded, or the ones
+     it was installed with.
+   - `labsContent.format` in `desktop/package.json` says which lesson format
+     the app reads. Lessons on GitHub with a different format are skipped until
+     the learner installs a newer app, so bump it whenever lessons start needing
+     a newer server or app.
+   - In development (`npm start`) the repo's own lessons are used. Set
+     `CDK_LABS_UPDATE_LESSONS=1` to try updates, and `CDK_LABS_CONTENT_BRANCH`
+     to download another branch. Learners can turn updates off with
+     `"updateLessons": false` in `settings.json`.
+
+The app's data folder holds `tools/`, `content/` (downloaded lessons),
+`python-env/` (the server's packages), `workspace/` (the learner's projects)
+and `settings.json`. The installed app
 itself is read-only: the lab's files are shipped as `resources/labs`, staged by
 `scripts/stage.mjs`.
 
@@ -61,4 +81,5 @@ as `v0.1.0` attaches them to a draft GitHub release.
   SmartScreen warn on first launch. Signing needs an Apple Developer ID
   certificate (and notarisation) and a Windows code-signing certificate, added
   to CI as secrets.
-- **Automatic updates** and an app icon.
+- **Automatic updates of the app itself** (lessons already update) and an app
+  icon.
