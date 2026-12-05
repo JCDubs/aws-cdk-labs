@@ -7,7 +7,7 @@ def check(ctx):
     stack = describe_stack("CDKToolkit")
     if not stack:
         fail(
-            "There's no CDKToolkit stack in this account and Region yet. Press Bootstrap, wait for it to finish, then check again."
+            "There's no CDKToolkit stack in this account and Region yet. Run `cdk bootstrap` in the terminal, wait for it to finish, then check again."
         )
     status = stack["StackStatus"]
     if not status.endswith("_COMPLETE") or "ROLLBACK" in status:

@@ -2,7 +2,7 @@
 
 Before the CDK can deploy into an account and Region, it needs a few resources there: an S3 bucket and an ECR repository for assets, and some IAM roles it deploys with. Creating them is called **bootstrapping**, and you do it once per account and Region.
 
-In the terminal, type:
+Your terminal is still in your `hello-cdk` folder from the last task, which is fine: bootstrapping is about the account, not the project. In the terminal, type:
 
 ```bash
 cdk bootstrap

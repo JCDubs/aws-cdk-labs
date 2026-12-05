@@ -6,7 +6,7 @@ Welcome! In this lesson you rebuild the AWS CDK [Hello World tutorial](https://d
 
 - The **tasks** are on the left. Work through them in order.
 - These **instructions** tell you what to write and why.
-- The **editor** below shows the files in your folder for this lesson (in the repo's `workspace/` folder). It's empty for now: in task 3 you'll create a CDK project there with `cdk init`. Files marked with a dot are the ones you'll change in the current task. Your changes save automatically.
+- The **editor** below shows the files in your folder for this lesson (in the repo's `workspace/` folder). It's empty for now: in the next task you'll create a CDK project there with `cdk init`. Files marked with a dot are the ones you'll change in the current task. Your changes save automatically.
 - The **terminal** under the editor is a real shell, already in that folder. You type every command yourself: `cdk init`, `cdk synth`, `cdk deploy`, your tests. The CDK CLI, Node.js and Python are set up for you.
 - Press **Check** when you think you're done. A green tick means the task passed; otherwise the check tells you what's missing.
 - Stuck? **Show solution** puts the answer in the editor.

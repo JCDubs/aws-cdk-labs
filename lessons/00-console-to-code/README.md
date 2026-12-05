@@ -19,8 +19,8 @@ Pick **Python** or **TypeScript** at the top of the lab page. Both build the sam
 | Task                             | What you do                                                         | Needs AWS? |
 | -------------------------------- | ------------------------------------------------------------------- | ---------- |
 | 1. Check who you're signed in as | Your first commands in the terminal: `cdk --version`, `aws sts get-caller-identity` | Yes |
-| 2. Bootstrap your account | `cdk bootstrap`, once per account and Region | Yes |
-| 3. Create the project with cdk init | `cdk init app` in an empty folder, and what each generated file is for | |
+| 2. Create the project with cdk init | `cdk init app` in an empty folder, and what each generated file is for | |
+| 3. Bootstrap your account | `cdk bootstrap`, once per account and Region | Yes |
 | 4. Define the Lambda function | Write the tutorial's function, then `cdk synth` | |
 | 5. Give it a public URL | Add a function URL and an output | |
 | 6. Turn on cdk-nag | Install cdk-nag, add the AWS Solutions checks and read what they find | |
@@ -32,7 +32,7 @@ Pick **Python** or **TypeScript** at the top of the lab page. Both build the sam
 | 12. Bonus: a GitHub deploy role | The OIDC role CI deploys with (your machine only) | Yes (once) |
 | 13. Clean up | `cdk destroy` | Yes |
 
-Tasks 3 to 8 work without AWS (task 3 downloads the project's libraries), so you can write and check the code before you sign in. Stuck? Each task has a **Show solution** button.
+Task 2 and tasks 4 to 8 work without AWS (task 2 downloads the project's libraries), so you can write and check the code before you sign in. Stuck? Each task has a **Show solution** button.
 
 Your project is saved in `workspace/00-console-to-code/<language>/hello-cdk/` (git ignores it). **Start again** empties the folder so you can begin again.
 
