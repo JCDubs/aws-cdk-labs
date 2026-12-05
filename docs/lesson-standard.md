@@ -81,7 +81,7 @@ The learner writes the code. Each task is one step they can finish and check in 
 In `commands`, `"before": true` runs a command before the task's solution is applied, which `cdk init` needs (it only runs in an empty folder).
 
 - **`kind`:** `code` tasks have the learner write code and need a solution per language; `aws` tasks have the learner run commands that change the account, and check it; `read` tasks just explain.
-- **`files`:** the files the learner edits in this task. They open first in the editor, marked with a dot.
+- **`files`:** the files the learner edits in this task. They open in the editor when the task starts, marked with a dot in the explorer.
 - **`commands`:** what the learner types in the terminal for this task, for `scripts/run_lessons.py` to replay. The lab page never runs them. Use `run` for both languages or `python` / `typescript` for each; `{Language}` becomes `Python` or `TypeScript`. Use non-interactive flags here (`--require-approval never`, `--force`), set `needsAws: false` on anything that works offline, and `mayFail: true` on a command that's meant to fail (a synth that shows cdk-nag errors).
 - **`localOnly`:** the task changes account-wide settings (bootstrapping, IAM trust for CI), so the `lab-check` workflow skips it.
 - **`learnerValues`:** placeholders in the solution the learner must replace with their own values, and what the lesson runner uses instead.

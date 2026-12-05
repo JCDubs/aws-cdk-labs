@@ -1,4 +1,5 @@
-// The lab page: tasks on the left, instructions and a code editor on the right.
+// The lab page: tasks along the top, the lesson on the left, and the learner's
+// project on the right (file explorer, editor, terminal).
 // Plain JavaScript, no build step. Monaco (the VS Code editor) is served from node_modules.
 "use strict";
 
@@ -13,6 +14,8 @@ const state = {
   files: [],
   current: null,
   activeFile: null,
+  open: [], // paths open as editor tabs, in order
+  collapsed: new Set(), // folders closed in the explorer
   models: new Map(), // path -> monaco model
   dirty: new Set(),
   busy: false,
@@ -91,41 +94,119 @@ function setBusy(busy) {
   document.querySelectorAll(".task-actions button, #reset").forEach((b) => (b.disabled = busy));
 }
 
-// Tasks
+// Tasks: a strip along the top, with the lesson overview first
+
+function chip(label, title, { mark, classes = [], onClick }) {
+  const li = document.createElement("li");
+  li.className = ["task", ...classes].join(" ");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.innerHTML = `<span class="mark" aria-hidden="true"></span><span class="title"></span>`;
+  button.querySelector(".mark").textContent = mark;
+  button.querySelector(".title").textContent = title;
+  button.title = title;
+  button.setAttribute("aria-label", label);
+  button.addEventListener("click", onClick);
+  li.appendChild(button);
+  return li;
+}
 
 function renderTasks() {
   const list = $("tasks");
   list.innerHTML = "";
+  const onOverview = !state.current;
+  const overview = chip("Lesson overview", "Overview", {
+    mark: "i",
+    classes: ["overview-chip", ...(onOverview ? ["current"] : [])],
+    onClick: showOverview,
+  });
+  if (onOverview) overview.querySelector("button").setAttribute("aria-current", "step");
+  list.appendChild(overview);
   state.tasks.forEach((task, index) => {
-    const li = document.createElement("li");
-    li.className = "task";
-    if (task.done) li.classList.add("done");
-    if (task.failed) li.classList.add("failed");
-    if (state.current && task.id === state.current.id) li.classList.add("current");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.innerHTML = `<span class="mark" aria-hidden="true"></span><span class="title"></span>`;
-    button.querySelector(".mark").textContent = task.done ? "✓" : String(index + 1);
-    button.querySelector(".title").textContent = task.title;
-    button.setAttribute("aria-label", `Task ${index + 1}: ${task.title}${task.done ? " (done)" : ""}`);
-    if (task.optional || task.localOnly) {
-      const tag = document.createElement("span");
-      tag.className = "tag";
-      tag.textContent = task.optional ? "Optional" : "Your machine";
-      button.appendChild(tag);
-    }
-    button.addEventListener("click", () => selectTask(task.id));
-    li.appendChild(button);
+    const classes = [];
+    if (task.done) classes.push("done");
+    if (task.failed) classes.push("failed");
+    const current = state.current && task.id === state.current.id;
+    if (current) classes.push("current");
+    if (task.optional) classes.push("optional");
+    const tag = task.optional ? " (optional)" : task.localOnly ? " (your machine)" : "";
+    const li = chip(`Task ${index + 1}: ${task.title}${tag}${task.done ? ", done" : ""}`, task.title, {
+      mark: task.done ? "✓" : String(index + 1),
+      classes,
+      onClick: () => selectTask(task.id),
+    });
+    if (current) li.querySelector("button").setAttribute("aria-current", "step");
     list.appendChild(li);
   });
   const done = state.tasks.filter((t) => t.done).length;
-  $("task-progress").textContent = `${done}/${state.tasks.length}`;
+  $("task-progress").textContent = `${done}/${state.tasks.length} done`;
+  scrollStripToCurrent();
+}
+
+// Keep the current task in view: centred, which leaves the first few at the left.
+function scrollStripToCurrent(behavior = "smooth") {
+  const strip = $("tasks");
+  const current = strip.querySelector(".task.current");
+  if (!current) return;
+  const left = current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2;
+  strip.scrollTo({ left: Math.max(0, left), behavior });
+  updateStripArrows();
+}
+
+function updateStripArrows() {
+  const strip = $("tasks");
+  const overflow = strip.scrollWidth > strip.clientWidth + 1;
+  $("strip-prev").hidden = !overflow;
+  $("strip-next").hidden = !overflow;
+  $("strip-prev").disabled = strip.scrollLeft <= 0;
+  $("strip-next").disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+}
+
+function initStrip() {
+  const strip = $("tasks");
+  const step = () => Math.max(200, strip.clientWidth * 0.6);
+  $("strip-prev").addEventListener("click", () => strip.scrollBy({ left: -step(), behavior: "smooth" }));
+  $("strip-next").addEventListener("click", () => strip.scrollBy({ left: step(), behavior: "smooth" }));
+  strip.addEventListener("scroll", updateStripArrows, { passive: true });
+  // A mouse wheel scrolls the strip sideways.
+  strip.addEventListener("wheel", (event) => {
+    if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+      strip.scrollLeft += event.deltaY;
+      event.preventDefault();
+    }
+  }, { passive: false });
+  new ResizeObserver(() => scrollStripToCurrent("auto")).observe(strip);
+}
+
+function nextTask() {
+  return state.tasks.find((t) => !t.done && !t.optional) || null;
+}
+
+function showOverview() {
+  state.current = null;
+  localStorage.removeItem(storageKey(`task:${state.language}`));
+  $("overview").hidden = false;
+  $("task-view").hidden = true;
+  const next = nextTask();
+  const index = next ? state.tasks.indexOf(next) : 0;
+  const started = state.tasks.some((t) => t.done);
+  const start = $("start");
+  start.textContent = !next
+    ? "Review the tasks"
+    : started
+    ? `Continue: task ${index + 1}, ${next.title} →`
+    : "Start the first task →";
+  start.onclick = () => selectTask((next || state.tasks[0]).id);
+  renderTasks();
+  renderTree();
 }
 
 async function selectTask(taskId) {
   const task = state.tasks.find((t) => t.id === taskId) || state.tasks[0];
   state.current = task;
   localStorage.setItem(storageKey(`task:${state.language}`), task.id);
+  $("overview").hidden = true;
+  $("task-view").hidden = false;
   renderTasks();
   setStatus("", "");
   const index = state.tasks.indexOf(task);
@@ -141,9 +222,10 @@ async function selectTask(taskId) {
   });
   if (state.monaco) colorize(article);
   renderActions(task);
-  if (task.files.length) {
-    await openFile(task.files[0]);
+  for (const path of [...task.files].reverse()) {
+    if (state.files.includes(path)) await openFile(path, { reveal: true });
   }
+  renderTree();
   renderTabs();
 }
 
@@ -231,43 +313,144 @@ async function runCheck() {
   }
 }
 
-// Files and editor
+// Files: an explorer tree, editor tabs for the open files, and the editor
 
 async function refreshFiles() {
   const data = await json("/state");
   state.files = data.files;
+  renderTree();
   renderTabs();
+}
+
+function buildTree(paths) {
+  const root = { dirs: new Map(), files: [] };
+  for (const path of paths) {
+    const parts = path.split("/");
+    let node = root;
+    parts.slice(0, -1).forEach((part, i) => {
+      if (!node.dirs.has(part)) {
+        node.dirs.set(part, { dirs: new Map(), files: [], path: parts.slice(0, i + 1).join("/") });
+      }
+      node = node.dirs.get(part);
+    });
+    node.files.push(path);
+  }
+  return root;
+}
+
+function renderTree() {
+  const tree = $("tree");
+  tree.innerHTML = "";
+  $("explorer-empty").hidden = state.files.length > 0;
+  const primary = new Set(state.current ? state.current.files : []);
+  const addNode = (node, parent, depth) => {
+    for (const [name, dir] of [...node.dirs].sort(([a], [b]) => a.localeCompare(b))) {
+      const open = !state.collapsed.has(dir.path);
+      const li = document.createElement("li");
+      li.setAttribute("role", "treeitem");
+      li.setAttribute("aria-expanded", String(open));
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "tree-row folder";
+      row.style.paddingLeft = `${0.5 + depth * 0.85}rem`;
+      row.innerHTML = `<span class="twisty" aria-hidden="true">${open ? "▾" : "▸"}</span><span class="name"></span>`;
+      row.querySelector(".name").textContent = name;
+      row.addEventListener("click", () => {
+        if (open) state.collapsed.add(dir.path);
+        else state.collapsed.delete(dir.path);
+        renderTree();
+      });
+      li.appendChild(row);
+      if (open) {
+        const ul = document.createElement("ul");
+        ul.setAttribute("role", "group");
+        addNode(dir, ul, depth + 1);
+        li.appendChild(ul);
+      }
+      parent.appendChild(li);
+    }
+    for (const path of node.files.sort()) {
+      const li = document.createElement("li");
+      li.setAttribute("role", "treeitem");
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "tree-row file";
+      if (path === state.activeFile) row.classList.add("active");
+      if (primary.has(path)) {
+        row.classList.add("primary-file");
+        row.title = "You'll edit this file in this task";
+      } else {
+        row.title = path;
+      }
+      row.style.paddingLeft = `${1.35 + depth * 0.85}rem`;
+      row.innerHTML = `<span class="name"></span>`;
+      row.querySelector(".name").textContent = path.split("/").pop();
+      row.addEventListener("click", () => openFile(path).then(renderTabs));
+      li.appendChild(row);
+      parent.appendChild(li);
+    }
+  };
+  addNode(buildTree(state.files), tree, 0);
 }
 
 function renderTabs() {
   const tabs = $("file-tabs");
   tabs.innerHTML = "";
+  state.open = state.open.filter((path) => state.files.includes(path));
   const primary = new Set(state.current ? state.current.files : []);
-  const ordered = [...primary].filter((f) => state.files.includes(f) || state.models.has(f));
-  ordered.push(...state.files.filter((f) => !primary.has(f)));
-  for (const path of ordered) {
-    const tab = document.createElement("button");
-    tab.type = "button";
+  for (const path of state.open) {
+    const tab = document.createElement("div");
     tab.role = "tab";
     tab.className = "tab";
     if (primary.has(path)) tab.classList.add("primary-file");
     if (path === state.activeFile) tab.classList.add("active");
-    tab.textContent = path;
-    tab.title = primary.has(path) ? "You'll edit this file in this task" : path;
-    tab.addEventListener("click", () => openFile(path).then(renderTabs));
+    tab.setAttribute("aria-selected", String(path === state.activeFile));
+    tab.title = path;
+    const name = document.createElement("button");
+    name.type = "button";
+    name.className = "tab-name";
+    name.textContent = path.split("/").pop();
+    name.addEventListener("click", () => openFile(path).then(renderTabs));
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "tab-close";
+    close.textContent = "×";
+    close.setAttribute("aria-label", `Close ${path}`);
+    close.addEventListener("click", () => closeFile(path));
+    tab.append(name, close);
     tabs.appendChild(tab);
   }
+  const empty = !state.activeFile || !state.open.includes(state.activeFile);
+  $("editor-empty").hidden = !empty;
+  $("editor").classList.toggle("blank", empty);
+  if (empty && state.editor) state.editor.setModel(null);
+  const active = tabs.querySelector(".tab.active");
+  if (active) active.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+async function closeFile(path) {
+  await saveAll();
+  const index = state.open.indexOf(path);
+  state.open.splice(index, 1);
+  if (state.activeFile === path) {
+    const next = state.open[Math.min(index, state.open.length - 1)];
+    if (next) await openFile(next);
+    else state.activeFile = null;
+  }
+  renderTree();
+  renderTabs();
 }
 
 function languageFor(path) {
   if (path.endsWith(".py")) return "python";
   if (path.endsWith(".ts")) return "typescript";
+  if (path.endsWith(".js")) return "javascript";
   if (path.endsWith(".json")) return "json";
   if (path.endsWith(".md")) return "markdown";
   return "plaintext";
 }
 
-async function openFile(path) {
+async function openFile(path, { reveal = false } = {}) {
   if (!state.editor) return;
   let model = state.models.get(path);
   if (!model) {
@@ -282,8 +465,15 @@ async function openFile(path) {
     });
     state.models.set(path, model);
   }
+  if (!state.open.includes(path)) state.open.push(path);
+  if (reveal) {
+    // Open the folders that lead to the file.
+    const parts = path.split("/");
+    for (let i = 1; i < parts.length; i++) state.collapsed.delete(parts.slice(0, i).join("/"));
+  }
   state.activeFile = path;
   state.editor.setModel(model);
+  renderTree();
 }
 
 let saveTimer = null;
@@ -311,7 +501,8 @@ function colorize(root) {
     if (!match) return;
     code.setAttribute("data-lang", match[1] === "ts" ? "typescript" : match[1]);
     code.textContent = code.textContent.replace(/\n+$/, ""); // no empty last line
-    state.monaco.editor.colorizeElement(code, { theme: "vs" });
+    // Same theme as the editor: colorizeElement sets Monaco's theme for the whole page.
+    state.monaco.editor.colorizeElement(code, { theme: "vs-dark" });
   });
 }
 
@@ -398,7 +589,8 @@ function connectTerminal() {
 
 async function syncFromDisk() {
   const data = await json("/state");
-  const added = data.files.some((f) => !state.files.includes(f));
+  const fresh = data.files.filter((f) => !state.files.includes(f));
+  const added = fresh.length > 0;
   const removed = state.files.some((f) => !data.files.includes(f));
   state.files = data.files;
   for (const [path, model] of state.models) {
@@ -410,7 +602,13 @@ async function syncFromDisk() {
       state.syncing = false;
     }
   }
-  if (added || removed) renderTabs();
+  // A file this task asks for has just appeared (cdk init, touch): open it.
+  const wanted = state.current ? state.current.files.filter((f) => fresh.includes(f)) : [];
+  for (const path of wanted.reverse()) await openFile(path, { reveal: true });
+  if (added || removed || wanted.length) {
+    renderTree();
+    renderTabs();
+  }
 }
 
 // Loading and switching language
@@ -423,18 +621,21 @@ async function loadLanguage(language) {
   for (const model of state.models.values()) model.dispose();
   state.models.clear();
   state.activeFile = null;
+  state.open = [];
   connectTerminal();
   const data = await json("/state");
   state.tasks = data.tasks;
   state.files = data.files;
+  renderTabs();
+  // The lesson opens on its overview until the learner presses Start; after that
+  // it comes back to the task they were on.
   const remembered = localStorage.getItem(storageKey(`task:${language}`));
-  const firstOpen = state.tasks.find((t) => !t.done && !t.optional) || state.tasks[0];
-  await selectTask(remembered && state.tasks.some((t) => t.id === remembered) ? remembered : firstOpen.id);
+  if (remembered && state.tasks.some((t) => t.id === remembered)) await selectTask(remembered);
+  else showOverview();
 }
 
 function initResizers() {
   const lab = $("lab");
-  const right = $("right");
   const drag = (gutter, onMove) => {
     gutter.addEventListener("pointerdown", (event) => {
       gutter.setPointerCapture(event.pointerId);
@@ -445,6 +646,7 @@ function initResizers() {
         gutter.removeEventListener("pointermove", move);
         gutter.removeEventListener("pointerup", up);
         state.editor && state.editor.layout();
+        fitTerminal();
       };
       gutter.addEventListener("pointermove", move);
       gutter.addEventListener("pointerup", up);
@@ -452,19 +654,20 @@ function initResizers() {
   };
   drag($("gutter-v"), (e) => {
     const rect = lab.getBoundingClientRect();
-    const pct = Math.min(55, Math.max(20, ((e.clientX - rect.left) / rect.width) * 100));
+    const pct = Math.min(60, Math.max(22, ((e.clientX - rect.left) / rect.width) * 100));
     document.documentElement.style.setProperty("--left", `${pct}%`);
+    updateStripArrows();
+  });
+  drag($("gutter-x"), (e) => {
+    const rect = $("ide").getBoundingClientRect();
+    const px = Math.min(420, Math.max(140, e.clientX - rect.left));
+    document.documentElement.style.setProperty("--explorer", `${px}px`);
   });
   drag($("gutter-panel"), (e) => {
     const rect = $("workbench").getBoundingClientRect();
     const pct = Math.min(80, Math.max(15, ((rect.bottom - e.clientY) / rect.height) * 100));
     document.documentElement.style.setProperty("--panel", `${pct}%`);
     fitTerminal();
-  });
-  drag($("gutter-h"), (e) => {
-    const rect = right.getBoundingClientRect();
-    const pct = Math.min(75, Math.max(20, ((e.clientY - rect.top) / rect.height) * 100));
-    document.documentElement.style.setProperty("--top", `${pct}%`);
   });
 }
 
@@ -500,6 +703,7 @@ function initMonaco() {
 
 async function main() {
   initResizers();
+  initStrip();
   $("check").addEventListener("click", runCheck);
   $("clear-console").addEventListener("click", () => ($("console").textContent = ""));
   $("language").addEventListener("change", (e) => loadLanguage(e.target.value));
@@ -522,7 +726,8 @@ async function main() {
     }
     await json("/reset", { method: "POST" });
     localStorage.removeItem(storageKey(`task:${state.language}`));
-    log("\nStarted again from the starter project.\n", "cmd");
+    state.collapsed.clear();
+    log("\nYour project folder is empty again.\n", "cmd");
     await loadLanguage(state.language);
   });
   globalThis.addEventListener("beforeunload", () => saveAll());

@@ -1,15 +1,8 @@
 ## Check who you're signed in as
 
-Welcome! In this lesson you rebuild the AWS CDK [Hello World tutorial](https://docs.aws.amazon.com/cdk/v2/guide/hello-world.html): a Lambda function behind a public URL. Along the way you'll pick up the habits every later lesson uses: tests, cdk-nag guardrails, an automated lab check and clean-up.
+Your first commands check that the tools are ready and that you're signed in to the right AWS account.
 
-### How this lab works
-
-- The **tasks** are on the left. Work through them in order.
-- These **instructions** tell you what to write and why.
-- The **editor** below shows the files in your folder for this lesson (in the repo's `workspace/` folder). It's empty for now: in the next task you'll create a CDK project there with `cdk init`. Files marked with a dot are the ones you'll change in the current task. Your changes save automatically.
-- The **terminal** under the editor is a real shell, already in that folder. You type every command yourself: `cdk init`, `cdk synth`, `cdk deploy`, your tests. The CDK CLI, Node.js and Python are set up for you.
-- Press **Check** when you think you're done. A green tick means the task passed; otherwise the check tells you what's missing.
-- Stuck? **Show solution** puts the answer in the editor.
+The **terminal** at the bottom right is a real shell, already in your folder for this lesson. The **explorer** above it is empty for now: in the next task you'll create a CDK project there with `cdk init`.
 
 ### Your AWS credentials
 

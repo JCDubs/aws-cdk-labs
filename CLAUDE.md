@@ -1,6 +1,6 @@
 # AWS CDK Labs (public)
 
-Public lessons that mirror AWS labs with the AWS CDK and CI instead of console clicks. The learner writes the code in a local lab page (tasks and Check on the left, instructions and a code editor on the right). One directory per lesson under `lessons/`, each with `lesson.json`, `README.md` and `tasks/<NN>-<slug>/` (task.json, instructions.md, check.py, solution/). Learners start from an empty folder and create the project with `cdk init`; they type every command in the lab's terminal.
+Public lessons that mirror AWS labs with the AWS CDK and CI instead of console clicks. The learner writes the code in a local lab page (tasks along the top; the lesson overview, then each task's instructions and Check, on the left; file explorer, editor and terminal on the right). One directory per lesson under `lessons/`, each with `lesson.json`, `README.md` and `tasks/<NN>-<slug>/` (task.json, instructions.md, check.py, solution/). Learners start from an empty folder and create the project with `cdk init`; they type every command in the lab's terminal.
 
 - Follow `docs/lesson-standard.md` for every lesson. Lesson 0 (`lessons/00-console-to-code`) is the reference implementation.
 - British English, second person, short sentences. No invented experiences, figures or quotes.

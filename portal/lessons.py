@@ -236,6 +236,8 @@ def problems(lesson: Lesson) -> list[str]:
             found.append(f"{where}: kind '{task.kind}' should be one of {', '.join(TASK_KINDS)}")
         if not (task.path / "instructions.md").is_file():
             found.append(f"{where}: instructions.md is missing")
+        elif re.search(r"^[ \t]+```", (task.path / "instructions.md").read_text(encoding="utf-8"), re.M):
+            found.append(f"{where}: indented ``` code block; the lab page can't render it, so un-indent it")
         if not task.check_script.is_file():
             found.append(f"{where}: check.py is missing")
         for language in LANGUAGES:

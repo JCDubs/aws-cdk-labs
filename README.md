@@ -2,7 +2,7 @@
 
 AWS publishes excellent hands-on labs and workshops, but most of them are console click-throughs. This repo redoes them as code. Each lesson reaches the same result as an AWS lab using the **AWS CDK**, with the habits you'd want in a real project: tests, cdk-nag guardrails, an automated **lab check** that proves the result, and a CI pipeline that deploys without stored keys.
 
-Every lesson is a hands-on lab in **Python** or **TypeScript**: you pick the language. One command opens a local web page that lists the lessons. Each lab page has the lesson and its tasks on the left, and the instructions and a code editor on the right. You write the code, press **Check**, and each task gets a green tick when it's done.
+Every lesson is a hands-on lab in **Python** or **TypeScript**: you pick the language. One command opens a local web page that lists the lessons. Each lab page has its tasks along the top, the lesson on the left, and your project on the right: a file explorer, a code editor and a terminal. You write the code, press **Check**, and each task gets a green tick when it's done.
 
 ![The lessons home page](docs/images/home.png)
 
@@ -28,14 +28,15 @@ aws sso login --profile my-sandbox
 
 On Windows, use `.\start.ps1` with the same flags, or run `./start.sh` in WSL.
 
-The first run installs dependencies (a minute or two). Then your browser opens the home page. Choose a lesson, pick **Python** or **TypeScript** at the top of the lab page and start with task 1. Press Ctrl+C in the terminal to stop.
+The first run installs dependencies (a minute or two). Then your browser opens the home page. Choose a lesson, pick **Python** or **TypeScript** at the top of the lab page, read the overview and press **Start**. Press Ctrl+C in the terminal to stop.
 
-![The lab page: tasks on the left, instructions and the code editor on the right](docs/images/lab.png)
+![The lab page: tasks along the top, instructions on the left, and the explorer, editor and terminal on the right](docs/images/lab.png)
 
 ## How a lab works
 
-- **Tasks** are listed on the left. Each one tells you what to build and why.
-- **Write the code** in the editor. It's a real CDK project on your disk, in `workspace/<lesson>/<language>/` (git ignores it), and it saves as you type.
+- **Tasks** run along the top, with a green tick on each one you've finished. The lesson opens on an overview; press **Start** for the first task.
+- **The left pane** shows the current task's instructions: what to build and why.
+- **Write the code** in the editor on the right, opening files from the explorer beside it. It's a real CDK project on your disk, in `workspace/<lesson>/<language>/` (git ignores it), and it saves as you type.
 - **A terminal** sits under the editor: a real shell in your project folder, with the CDK CLI, Node.js and Python ready. You type every command yourself (`cdk synth`, your tests, `cdk deploy`, `cdk destroy`) and answer its prompts, as you would on a real project.
 - **Check** runs that task's check. Code tasks check the CloudFormation your app synthesises (and your tests); AWS tasks check what's deployed, and the lab check calls it. Pass, and the task gets a green tick.
 - **Stuck?** Each code task has a **Show solution** button. **Start again** empties your lesson folder so you can begin again.

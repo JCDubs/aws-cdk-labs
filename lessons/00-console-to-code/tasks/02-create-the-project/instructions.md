@@ -27,7 +27,7 @@ cdk init app --language typescript
 - **`app`** is the template: a CDK app with one empty stack. (`cdk init --list` shows the others.)
 - **`--language`** picks the language. The same command takes `typescript`, `python`, `java`, `csharp` or `go`.
 
-It takes a few seconds, then lists what it made. The new files appear in the editor's tabs.
+It takes a few seconds, then lists what it made. The new files appear in the explorer, above the terminal.
 
 ::: python
 | File | What it's for |

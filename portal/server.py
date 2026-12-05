@@ -12,6 +12,7 @@ import asyncio
 import hmac
 import json
 import os
+import re
 import secrets
 from pathlib import Path
 
@@ -38,6 +39,24 @@ MARKDOWN_EXTENSIONS = ["fenced_code", "tables", "sane_lists", "md_in_html"]
 
 def render_markdown(text: str) -> str:
     return markdown.markdown(text, extensions=MARKDOWN_EXTENSIONS)
+
+
+# README sections the lab page leaves out: how to run the site, and the task
+# table, which the task strip already shows.
+OVERVIEW_SKIP = {"run it", "how the lesson is laid out"}
+RELATIVE_LINK = re.compile(r"\[([^\]]+)\]\((?!https?:|mailto:)[^)]*\)")
+
+
+def overview_markdown(readme: str) -> str:
+    """The lesson README for the lab's welcome pane, from its first section on."""
+    kept, skipping = [], True  # the intro repeats the lesson summary
+    for line in readme.splitlines():
+        if line.startswith("## "):
+            skipping = line[3:].strip().lower() in OVERVIEW_SKIP
+        if not skipping:
+            kept.append(line)
+    # Links into the repo don't resolve inside the lab page, so keep their text only.
+    return RELATIVE_LINK.sub(r"\1", "\n".join(kept)).strip()
 
 
 class Guard:
@@ -136,6 +155,7 @@ class Portal:
             lesson=lesson,
             config=json.dumps(config),
             creds=credentials.summarise(),
+            overview=render_markdown(overview_markdown(lesson.readme.read_text(encoding="utf-8"))),
         )
         return HTMLResponse(page)
 

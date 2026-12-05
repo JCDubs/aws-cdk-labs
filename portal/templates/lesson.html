@@ -20,67 +20,94 @@
           <option value="typescript">TypeScript</option>
         </select>
       </label>
-      <button id="reset" class="ghost" type="button" title="Start this lesson again from the starter project">Start again</button>
+      <button id="reset" class="ghost" type="button" title="Empty your project folder and start this lesson again">Start again</button>
       <a class="ghost" href="/">All lessons</a>
     </div>
   </header>
 
+  <nav class="taskstrip" aria-label="Tasks">
+    <button id="strip-prev" class="strip-arrow" type="button" aria-label="Scroll tasks left" hidden>‹</button>
+    <ol class="tasks" id="tasks"></ol>
+    <button id="strip-next" class="strip-arrow" type="button" aria-label="Scroll tasks right" hidden>›</button>
+    <span id="task-progress" class="task-progress" title="Tasks done"></span>
+  </nav>
+
   <div class="lab" id="lab">
     <aside class="pane left" id="left">
-      <section class="intro">
-        <p class="eyebrow">{{ lesson.track }} · {{ lesson.difficulty }} · {{ lesson.duration }}</p>
-        <h1>{{ lesson.emoji }} {{ lesson.title }}</h1>
-        <p>{{ lesson.summary }}</p>
-        <details>
-          <summary>What you'll learn</summary>
+      <section class="overview" id="overview" aria-labelledby="overview-title">
+        <div class="prose">
+          <p class="eyebrow">{{ lesson.track }} · {{ lesson.difficulty }} · {{ lesson.duration }}</p>
+          <h1 id="overview-title">{{ lesson.emoji }} {{ lesson.title }}</h1>
+          <p class="lede">{{ lesson.summary }}</p>
+
+          <h2>What you'll learn</h2>
           <ul>{% for outcome in lesson.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul>
           <p class="source">Based on:
             {% for lab in lesson.source_labs %}<a href="{{ lab.url }}" target="_blank" rel="noopener">{{ lab.title }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
           </p>
-        </details>
+
+          <h2>How this lab works</h2>
+          <ul class="howto">
+            <li><strong>Tasks</strong> run along the top. Work through them in order; a green tick means that task's check passed. Click any task to go back to it.</li>
+            <li><strong>This pane</strong> shows the instructions for the task you're on.</li>
+            <li><strong>Your project</strong> is on the right: the files in it, an editor, and a terminal underneath. You type every command in the terminal and write the code in the editor. Your changes save as you type.</li>
+            <li>When you've finished a task, press <strong>Check</strong>. It looks at your code, your terminal's results and, for AWS tasks, your account. If you get stuck, <strong>Show solution</strong> puts the answer in the editor.</li>
+            <li>Choose <strong>Python</strong> or <strong>TypeScript</strong> at the top. Each language has its own project and progress. <strong>Start again</strong> empties your project folder.</li>
+          </ul>
+
+          {% include "_creds.html" %}
+
+          <div class="readme">{{ overview | safe }}</div>
+        </div>
+        <div class="startbar">
+          <button id="start" class="primary" type="button">Start</button>
+        </div>
       </section>
 
-      <section class="tasks-section" aria-labelledby="tasks-heading">
-        <h2 id="tasks-heading">Tasks <span id="task-progress" class="task-progress"></span></h2>
-        <ol class="tasks" id="tasks"></ol>
-      </section>
-
-      <div class="checkbar">
-        <div id="check-status" class="check-status" role="status" aria-live="polite"></div>
-        <button id="check" class="primary" type="button">Check</button>
-      </div>
-    </aside>
-
-    <div class="gutter gutter-v" id="gutter-v" role="separator" aria-orientation="vertical" tabindex="0"></div>
-
-    <main class="pane right" id="right">
-      <section class="instructions" id="instructions-pane">
+      <section class="task-view" id="task-view" hidden>
         <div class="task-head">
           <span id="task-label" class="task-label"></span>
           <span id="task-kind" class="pill"></span>
         </div>
         <article id="instructions" class="prose"></article>
-        <div class="task-actions" id="task-actions"></div>
-      </section>
-
-      <div class="gutter gutter-h" id="gutter-h" role="separator" aria-orientation="horizontal" tabindex="0"></div>
-
-      <section class="workbench" id="workbench">
-        <div class="tabs" id="file-tabs" role="tablist"></div>
-        <div class="editor" id="editor"></div>
-        <div class="gutter gutter-h gutter-panel" id="gutter-panel" role="separator" aria-orientation="horizontal" tabindex="0"></div>
-        <div class="console">
-          <div class="console-head" role="tablist">
-            <button id="tab-terminal" class="panel-tab active" type="button" role="tab" aria-selected="true">Terminal</button>
-            <button id="tab-output" class="panel-tab" type="button" role="tab" aria-selected="false">Check output</button>
-            <span id="running" class="running" hidden>Checking…</span>
-            <span id="terminal-status" class="terminal-status"></span>
-            <button id="clear-console" class="ghost small" type="button" hidden>Clear</button>
+        <div class="checkbar">
+          <div id="check-status" class="check-status" role="status" aria-live="polite"></div>
+          <div class="checkbar-buttons">
+            <span id="task-actions" class="task-actions"></span>
+            <button id="check" class="primary" type="button">Check</button>
           </div>
-          <div id="terminal" class="terminal-body" role="tabpanel" aria-label="Terminal"></div>
-          <pre id="console" class="console-body" role="tabpanel" aria-label="Check output" aria-live="polite" hidden></pre>
         </div>
       </section>
+    </aside>
+
+    <div class="gutter gutter-v" id="gutter-v" role="separator" aria-orientation="vertical" tabindex="0"></div>
+
+    <main class="pane right workbench" id="workbench">
+      <div class="ide" id="ide">
+        <nav class="explorer" aria-label="Files">
+          <div class="explorer-head">Explorer</div>
+          <ul class="tree" id="tree" role="tree"></ul>
+          <p class="explorer-empty" id="explorer-empty" hidden>No files yet. Create your project in the terminal below.</p>
+        </nav>
+        <div class="gutter gutter-x" id="gutter-x" role="separator" aria-orientation="vertical" tabindex="0"></div>
+        <div class="editor-area">
+          <div class="tabs" id="file-tabs" role="tablist"></div>
+          <div class="editor" id="editor"></div>
+          <div class="editor-empty" id="editor-empty">Open a file from the explorer.</div>
+        </div>
+      </div>
+      <div class="gutter gutter-h gutter-panel" id="gutter-panel" role="separator" aria-orientation="horizontal" tabindex="0"></div>
+      <div class="console">
+        <div class="console-head" role="tablist">
+          <button id="tab-terminal" class="panel-tab active" type="button" role="tab" aria-selected="true">Terminal</button>
+          <button id="tab-output" class="panel-tab" type="button" role="tab" aria-selected="false">Check output</button>
+          <span id="running" class="running" hidden>Checking…</span>
+          <span id="terminal-status" class="terminal-status"></span>
+          <button id="clear-console" class="ghost small" type="button" hidden>Clear</button>
+        </div>
+        <div id="terminal" class="terminal-body" role="tabpanel" aria-label="Terminal"></div>
+        <pre id="console" class="console-body" role="tabpanel" aria-label="Check output" aria-live="polite" hidden></pre>
+      </div>
     </main>
   </div>
 

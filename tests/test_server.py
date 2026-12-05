@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
-from portal.server import COOKIE, create_app
+from portal.server import COOKIE, create_app, overview_markdown
 
 ROOT = Path(__file__).resolve().parent.parent
 # A tiny lesson with a starter project, so these tests stay fast and offline.
@@ -61,10 +61,35 @@ def test_other_hosts_are_refused(client):
     assert client.get("/", headers={"host": "evil.example:8899"}).status_code == 400
 
 
+def test_overview_keeps_the_readme_sections_learners_need():
+    readme = """# Lesson 9: Title
+
+Intro that repeats the summary.
+
+## What you'll build
+
+A [queue](https://example.com/sqs) and [more](../../README.md#before-you-start).
+
+## Run it
+
+./start.sh
+
+## Cost and clean-up
+
+Cheap.
+"""
+    text = overview_markdown(readme)
+    assert "Lesson 9" not in text and "Intro" not in text and "start.sh" not in text
+    assert "## What you'll build" in text and "## Cost and clean-up" in text
+    assert "[queue](https://example.com/sqs)" in text and "and more." in text
+
+
 def test_home_and_lab_pages(client):
     assert f"/lesson/{LESSON}" in client.get("/").text
     page = client.get(f"/lesson/{LESSON}")
     assert page.status_code == 200 and 'id="editor"' in page.text and 'id="check"' in page.text
+    # The left pane opens on the overview, with a Start button and the explorer beside it.
+    assert 'id="overview"' in page.text and 'id="start"' in page.text and 'id="tree"' in page.text
     assert client.get("/lesson/99-nothing").status_code == 404
 
 
