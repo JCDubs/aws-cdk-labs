@@ -8,16 +8,89 @@ Every lesson is a hands-on lab in **Python** or **TypeScript**: you pick the lan
 
 ## The desktop app
 
-The easiest way in. Download the installer for your computer from the [latest release](https://github.com/JCDubs/aws-cdk-labs/releases) and open it.
+The desktop app is the easiest way to do the labs. It runs on Windows, macOS and Linux and sets itself up: you don't install Node.js, Python or the CDK yourself.
 
-On first launch, the app looks for the tools the labs use: Node.js, the AWS CDK CLI, Python, uv and the AWS CLI. Anything missing or too old is downloaded into the app's own folder, so you don't need admin rights and nothing else on your computer changes. Then choose your AWS profile and Region, and the labs open. Change them later in **Labs › Settings and tools**. Each time it starts, the app downloads any new or fixed lessons from this repo, so you only reinstall for a new version of the app itself.
+### How it works
 
-The installers aren't code-signed yet, so your computer warns you the first time:
+1. **First launch: setup.** The app looks for the tools the labs use: uv, Python 3.12 or later, Node.js 22 or later, the AWS CDK CLI and the AWS CLI v2. Anything missing or too old is downloaded into the app's own data folder. You don't need admin rights, and the tools you already have aren't changed.
+2. **Choose your AWS account.** Pick an AWS profile (the app reads the names from `~/.aws/config`; it never reads or asks for access keys) and a Region. You can skip this at first: lesson 0 shows you how to create a profile with `aws configure sso` in the lab's terminal.
+3. **The labs open in the app's window.** The home page lists the lessons. Each lab page has its tasks along the top, the lesson on the left, and your project on the right: a file explorer, a code editor and a terminal. The terminal uses the app's tools, so `cdk`, `aws`, `node` and `python3` just work there.
+4. **Lessons update themselves.** Each time the app starts, it downloads any new or fixed lessons from this repo, so you only reinstall for a new version of the app itself. Offline, it uses the lessons it already has. **Labs › Check for new lessons** checks straight away.
 
-- **macOS:** open the app once and dismiss the warning, then go to **System Settings › Privacy & Security** and click **Open Anyway**. If macOS says the app is damaged, run `xattr -dr com.apple.quarantine "/Applications/AWS CDK Labs.app"` in Terminal, then open it again.
-- **Windows:** on the SmartScreen warning, choose **More info**, then **Run anyway**.
+The **Labs** menu also has **Settings and tools** (change your profile or Region, or install any tool that has gone missing), **Open your projects folder** and **Show the lab server's log**.
 
-Your projects are kept in the app's data folder (**Labs › Open your projects folder**). To build the app yourself, see [desktop/README.md](desktop/README.md).
+![The setup screen: the tools the app found or will download, and your AWS profile](docs/images/desktop-setup.png)
+
+### Install the latest version
+
+Go to the [latest release](https://github.com/JCDubs/aws-cdk-labs/releases/latest) and download the file for your computer:
+
+| Computer | Download | Then |
+| --- | --- | --- |
+| Mac with Apple silicon (M1 or later) | the file ending `-mac-arm64.dmg` | Open it and drag **AWS CDK Labs** into **Applications** |
+| Mac with an Intel processor | the file ending `-mac-x64.dmg` | Open it and drag **AWS CDK Labs** into **Applications** |
+| Windows 10 or 11 (64-bit) | the file ending `-win-x64.exe` | Run it and follow the steps. It installs for your user by default, so it doesn't need admin rights |
+| Ubuntu or Debian | the file ending `.deb` | `sudo apt install ./aws-cdk-labs-*.deb` |
+| Other Linux | the file ending `.AppImage` | `chmod +x aws-cdk-labs-*.AppImage`, then run it |
+
+Not sure which Mac you have? Open the Apple menu and choose **About This Mac**: it says **Chip: Apple M…** or **Processor: Intel…**.
+
+The first launch downloads a few hundred megabytes of tools and takes a few minutes. Later launches start in seconds.
+
+A new release is published every time a change is merged into `main`, so the latest release is always the newest app.
+
+**Development builds.** Pull requests build installers too. If you're signed in to GitHub, open a successful run of the [desktop workflow](https://github.com/JCDubs/aws-cdk-labs/actions/workflows/desktop.yml?query=is%3Asuccess) and download from **Artifacts** at the bottom: `installer-macos-latest` (Apple silicon), `installer-macos-15-intel`, `installer-windows-latest` or `installer-ubuntu-latest`. Each is a zip with the installers inside.
+
+### Opening the app for the first time
+
+The installers aren't code-signed yet (signing needs a paid Apple developer account and a Windows code-signing certificate). Your computer warns you about apps it can't verify, so the first launch needs one extra step.
+
+**macOS**
+
+1. Open **AWS CDK Labs** from **Applications**. macOS says it can't check the app; click **Done** (or **Cancel**).
+2. Open **System Settings › Privacy & Security**, scroll down to **Security** and click **Open Anyway** next to AWS CDK Labs. Confirm with your password or Touch ID.
+
+If macOS says **"AWS CDK Labs" is damaged and can't be opened**, the app isn't damaged: that's how macOS describes a downloaded app it can't verify. Click **Cancel** (not **Move to Bin**), then run this once in **Terminal** and open the app again:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/AWS CDK Labs.app"
+```
+
+It removes the "downloaded from the internet" flag from the app, so macOS stops blocking it.
+
+**Windows**
+
+If **Windows protected your PC** appears, click **More info**, then **Run anyway**. Some antivirus tools scan the app on its first run, which can make the first launch slow.
+
+**Linux**
+
+- The `.deb` is the simplest on Ubuntu and Debian: `apt` sets up everything the app needs.
+- The AppImage needs FUSE 2. If it won't start, install it (`sudo apt install libfuse2t64` on Ubuntu 24.04, `libfuse2` on older releases) or use the `.deb`.
+
+### Updating
+
+- **Lessons** update by themselves when the app starts.
+- **The app itself:** download the latest version as above and install it over the old one. On a Mac, quit the app first, then drag the new one into **Applications** and choose **Replace**; you may need the first-launch steps again.
+
+Your projects, progress, settings and downloaded tools are kept, so you carry on where you left off.
+
+### Where your files are
+
+The app keeps everything in its data folder:
+
+| System | Data folder |
+| --- | --- |
+| macOS | `~/Library/Application Support/AWS CDK Labs` |
+| Windows | `%APPDATA%\AWS CDK Labs` |
+| Linux | `~/.config/AWS CDK Labs` |
+
+Inside it: `workspace/` (your projects, one folder per lesson and language), `tools/` (the tools the app downloaded), `content/` (downloaded lessons), `python-env/` and `settings.json`.
+
+To uninstall, delete the app (drag it to the Bin on a Mac; **Settings › Apps** on Windows; `sudo apt remove aws-cdk-labs-desktop` for the `.deb`), then delete the data folder.
+
+### Building the app yourself
+
+See [desktop/README.md](desktop/README.md): how the app works inside, how to run it from a clone, and how CI builds the installers.
 
 ## Run it from the repo
 
@@ -51,16 +124,20 @@ The first run installs dependencies (a minute or two). Then your browser opens t
 
 - **Tasks** run along the top, with a green tick on each one you've finished. The lesson opens on an overview; press **Start** for the first task.
 - **The left pane** shows the current task's instructions: what to build and why.
-- **Write the code** in the editor on the right, opening files from the explorer beside it. It's a real CDK project on your disk, in `workspace/<lesson>/<language>/` (git ignores it), and it saves as you type.
+- **Write the code** in the editor on the right, opening files from the explorer beside it. It's a real CDK project on your disk (in the desktop app's data folder, or in `workspace/<lesson>/<language>/` when you run from the repo, where git ignores it), and it saves as you type.
 - **A terminal** sits under the editor: a real shell in your project folder, with the CDK CLI, Node.js and Python ready. You type every command yourself (`cdk synth`, your tests, `cdk deploy`, `cdk destroy`) and answer its prompts, as you would on a real project.
 - **Check** runs that task's check. Code tasks check the CloudFormation your app synthesises (and your tests); AWS tasks check what's deployed, and the lab check calls it. Pass, and the task gets a green tick.
 - **Stuck?** Each code task has a **Show solution** button. **Start again** empties your lesson folder so you can begin again.
 
-Your progress is saved, so you can stop the server and carry on later.
+Your progress is saved, so you can close the app (or stop the server) and carry on later.
 
 ## AWS credentials
 
-The lessons never ask for access keys, and you should never paste keys into your code. The CDK CLI and the checks use the AWS SDKs' default credential chain, so it picks up whatever the server was started with.
+The lessons never ask for access keys, and you should never paste keys into your code. The CDK CLI and the checks use the AWS SDKs' default credential chain, so they pick up the profile the lab was started with.
+
+**In the desktop app**, choose the profile and Region in **Labs › Settings and tools**. When your SSO session expires, run `aws sso login --profile <name>` in the lab's terminal; there's no need to restart the app.
+
+**From the repo**, pass them to the start script, as below.
 
 **Recommended: IAM Identity Center (SSO) profiles.** Short-lived credentials, nothing secret on disk.
 

@@ -72,8 +72,10 @@ npm run dist       # stages the lab, then builds for this OS
 
 CI (`.github/workflows/desktop.yml`) runs the tests and the smoke test on
 Windows, macOS (Apple silicon and Intel) and Linux, then builds a `.exe`
-installer, `.dmg` and `.zip` files, an AppImage and a `.deb`. Pushing a tag such
-as `v0.1.0` attaches them to a draft GitHub release.
+installer, `.dmg` and `.zip` files, an AppImage and a `.deb`. Every merge to `main`
+also publishes a GitHub release with them, versioned
+`<major>.<minor>.<commits on main>` (major and minor come from
+`desktop/package.json`; bump them there for a bigger release).
 
 ## Not done yet
 
