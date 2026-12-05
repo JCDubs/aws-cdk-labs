@@ -21,6 +21,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 # The desktop app keeps learners' projects in its own data folder, because the
 # app's install folder is read-only.
 WORKSPACES = Path(os.environ.get("LABS_WORKSPACES") or REPO_ROOT / "workspace")
+# Where lessons/ and labkit/ come from. The desktop app points this at lesson
+# content it downloaded from GitHub; otherwise it's the repo itself.
+CONTENT_ROOT = Path(os.environ.get("LABS_CONTENT_DIR") or REPO_ROOT)
 HIDDEN_PARTS = {".labs", "cdk.out", "node_modules", "__pycache__", ".pytest_cache", ".venv"}
 EDITABLE_SUFFIXES = {".py", ".ts", ".json", ".md", ".txt", ".toml", ".yml", ".yaml"}
 MAX_FILE_BYTES = 512 * 1024
@@ -130,7 +133,9 @@ class Workspace:
                 "LABS_WORKSPACE": str(self.project),
                 "LABS_LANGUAGE": self.language,
                 "LABS_LESSON": self.lesson.id,
-                "PYTHONPATH": os.pathsep.join(filter(None, [str(REPO_ROOT), env.get("PYTHONPATH")])),
+                "PYTHONPATH": os.pathsep.join(
+                    dict.fromkeys(filter(None, [str(CONTENT_ROOT), str(REPO_ROOT), env.get("PYTHONPATH")]))
+                ),
                 "PATH": os.pathsep.join(
                     [
                         # The project's own tools first: its virtual environment (made by `cdk init`)...

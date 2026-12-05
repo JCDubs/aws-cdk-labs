@@ -12,6 +12,11 @@
   },
   "private": true,
   "main": "main.js",
+  "labsContent": {
+    "repo": "JCDubs/aws-cdk-labs",
+    "branch": "main",
+    "format": 1
+  },
   "engines": {
     "node": ">=22.12"
   },

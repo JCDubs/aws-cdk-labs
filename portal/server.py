@@ -28,7 +28,7 @@ from starlette.websockets import WebSocket, WebSocketClose, WebSocketDisconnect
 
 from . import credentials, lessons
 from .terminal import Terminal
-from .workspace import REPO_ROOT, WORKSPACES, Workspace, WorkspaceError, stream
+from .workspace import CONTENT_ROOT, REPO_ROOT, WORKSPACES, Workspace, WorkspaceError, stream
 
 HERE = Path(__file__).parent
 COOKIE = "labs_session"
@@ -278,7 +278,9 @@ def create_app(
     token: str | None = None, port: int | None = None, root: Path = REPO_ROOT, workspaces: Path = WORKSPACES
 ):
     token = token or os.environ.get("LABS_TOKEN") or secrets.token_urlsafe(24)
-    portal = Portal(root, workspaces)
+    # Lessons come from downloaded content when the desktop app provides it; the
+    # editor files always come from the installed copy.
+    portal = Portal(CONTENT_ROOT if root == REPO_ROOT else root, workspaces)
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"} if port else set()
 
     def guarded(handler):

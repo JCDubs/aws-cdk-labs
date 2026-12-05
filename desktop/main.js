@@ -8,6 +8,8 @@ const path = require("node:path");
 const tools = require("./lib/tools");
 const awsConfig = require("./lib/aws-config");
 const server = require("./lib/server");
+const content = require("./lib/content");
+const PACKAGE = require("./package.json");
 
 // In development the repo itself is the lab; in the installed app it's a copy
 // in the app's resources (read-only).
@@ -19,6 +21,7 @@ const SETTINGS_FILE = path.join(DATA_DIR, "settings.json");
 let setupWindow = null;
 let labWindow = null;
 let running = null; // { url, port, stop }
+let lessons = null; // { status, dir, sha }: the lesson content in use
 let logText = "";
 
 function log(text) {
@@ -57,12 +60,72 @@ function serverReady(settings) {
 }
 
 function environment(settings) {
-  return server.serverEnv({
+  const env = server.serverEnv({
     base: process.env,
     PATH: tools.toolPath(TOOLS_DIR),
     dataDir: DATA_DIR,
     settings,
   });
+  if (lessons && lessons.dir) env.LABS_CONTENT_DIR = lessons.dir;
+  return env;
+}
+
+// The installed app checks GitHub for new lesson content each time it starts. In
+// development the repo's own lessons are used, unless CDK_LABS_UPDATE_LESSONS=1.
+function lessonUpdatesOn(settings) {
+  if (settings.updateLessons === false) return false;
+  return app.isPackaged || process.env.CDK_LABS_UPDATE_LESSONS === "1";
+}
+
+async function refreshLessons(settings) {
+  if (!lessonUpdatesOn(settings)) {
+    lessons = { status: "off", dir: null, sha: null };
+    return lessons;
+  }
+  const { repo, format } = PACKAGE.labsContent;
+  // A branch override for trying out lesson changes before they reach main.
+  const branch = process.env.CDK_LABS_CONTENT_BRANCH || PACKAGE.labsContent.branch;
+  lessons = await content.update({
+    dataDir: DATA_DIR,
+    repo,
+    branch,
+    format,
+    fetchFn: (url, init) => net.fetch(url, init),
+    log,
+  });
+  return lessons;
+}
+
+async function checkForNewLessons() {
+  const settings = readSettings();
+  if (!lessonUpdatesOn(settings)) {
+    dialog.showMessageBox({
+      message: "Lesson updates are off",
+      detail: "This copy uses the lessons it was installed with.",
+    });
+    return;
+  }
+  const before = lessons && lessons.sha;
+  const result = await refreshLessons(settings);
+  if (result.status === "updated" && result.sha !== before) {
+    await launch();
+    dialog.showMessageBox({
+      message: "New lessons downloaded",
+      detail: "The lab has reloaded with the latest lessons.",
+    });
+  } else if (result.status === "needs-new-app") {
+    dialog.showMessageBox({
+      message: "A newer version of the app is needed",
+      detail: "The latest lessons need a newer AWS CDK Labs. Download it from the project's releases page.",
+    });
+  } else if (result.status === "offline") {
+    dialog.showMessageBox({
+      message: "Couldn't reach GitHub",
+      detail: "You're using the lessons you already have.",
+    });
+  } else {
+    dialog.showMessageBox({ message: "You have the latest lessons" });
+  }
 }
 
 const SAFE_WEB_PREFERENCES = {
@@ -112,6 +175,7 @@ async function launch() {
   const settings = readSettings();
   if (running) running.stop();
   running = null;
+  if (!lessons) await refreshLessons(settings);
   log("\nStarting the lab server...\n");
   running = await server.start({
     labsDir: LABS_DIR,
@@ -227,6 +291,7 @@ function buildMenu() {
           accelerator: "CmdOrCtrl+,",
           click: openSetup,
         },
+        { label: "Check for new lessons", click: checkForNewLessons },
         { type: "separator" },
         {
           label: "Open your projects folder",
