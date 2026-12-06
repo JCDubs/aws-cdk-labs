@@ -1,0 +1,12 @@
+{
+  "title": "Send requests and watch them arrive",
+  "kind": "aws",
+  "files": {
+    "python": [
+      "user-profile/user_profile/user_profile_stack.py"
+    ],
+    "typescript": [
+      "user-profile/lib/user-profile-stack.ts"
+    ]
+  }
+}

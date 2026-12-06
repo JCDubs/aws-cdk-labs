@@ -1,0 +1,24 @@
+{
+  "title": "Create the project with cdk init",
+  "kind": "code",
+  "files": {
+    "python": [
+      "user-profile/app.py"
+    ],
+    "typescript": [
+      "user-profile/bin/user-profile.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "mkdir user-profile && cd user-profile && cdk init app --language python",
+      "typescript": "mkdir user-profile && cd user-profile && cdk init app --language typescript",
+      "needsAws": false,
+      "before": true
+    },
+    {
+      "run": "cdk ls",
+      "needsAws": false
+    }
+  ]
+}
