@@ -1,0 +1,21 @@
+{
+  "title": "Test your handler",
+  "kind": "code",
+  "files": {
+    "python": [
+      "items-api/tests/unit/test_items_handler.py",
+      "items-api/functions/items.py"
+    ],
+    "typescript": [
+      "items-api/test/items.test.ts",
+      "items-api/functions/items.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "python -m pytest",
+      "typescript": "npm test",
+      "needsAws": false
+    }
+  ]
+}
