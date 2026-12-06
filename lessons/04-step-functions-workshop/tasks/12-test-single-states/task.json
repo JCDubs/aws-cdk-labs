@@ -1,0 +1,24 @@
+{
+  "title": "Test single states with TestState",
+  "kind": "code",
+  "files": {
+    "python": [
+      "order-workflow/tests/unit/test_workflow_states.py",
+      "order-workflow/requirements-dev.txt"
+    ],
+    "typescript": [
+      "order-workflow/test/workflow-states.test.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "pip install boto3",
+      "typescript": "npm install --save-dev @aws-sdk/client-sfn",
+      "needsAws": false
+    },
+    {
+      "python": "python -m pytest",
+      "typescript": "npm test"
+    }
+  ]
+}

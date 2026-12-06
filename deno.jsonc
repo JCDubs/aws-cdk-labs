@@ -3,6 +3,7 @@
   "lint": {
     "include": ["lessons/**/*.ts", "portal/static/*.js", "desktop/*.js", "desktop/lib/", "desktop/renderer/", "desktop/scripts/", "desktop/test/"],
     // Solutions are snapshots part-way through a lesson, so a variable the next task uses can look unused.
-    "rules": { "exclude": ["no-unused-vars"] }
+    // Lambda handlers on Node.js 24 must be async, even when they have nothing to await.
+    "rules": { "exclude": ["no-unused-vars", "require-await"] }
   }
 }
