@@ -30,6 +30,10 @@ def check(ctx):
         fail(
             "Add the Powertools layer to the function (layers=[powertools]), or the handler can't import it in Lambda."
         )
+    if props.get("TracingConfig", {}).get("Mode") != "Active":
+        fail(
+            "Turn on active tracing for the function: tracing=lambda_.Tracing.ACTIVE / tracing: lambda.Tracing.ACTIVE."
+        )
     policies = json.dumps(app.resources("AWS::IAM::Policy", stack=stack))
     missing = [action for action in ACTIONS if action not in policies]
     if missing or table_id not in policies:

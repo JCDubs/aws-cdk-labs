@@ -31,6 +31,7 @@ class ItemsApiStack(Stack):
             handler="items.handler",
             code=lambda_.Code.from_asset("functions"),
             layers=[powertools],
+            tracing=lambda_.Tracing.ACTIVE,
             environment={
                 "TABLE_NAME": table.table_name,
                 "POWERTOOLS_SERVICE_NAME": "items-api",

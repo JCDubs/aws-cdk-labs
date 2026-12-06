@@ -35,9 +35,15 @@ curl -i <your-url>items/123
 
 On Windows PowerShell, type `curl.exe` so you get the real curl, and quote the JSON body the tutorial's way: `-d "{\"id\": \"123\", \"price\": 12345, \"name\": \"myitem\"}"`.
 
-### Look at the logs
+### Look at the logs, traces and metrics
 
-Open the CloudWatch console and find your two log groups (their names start with `ItemsApi-{Language}`). The **function's** log has a JSON line from Powertools for each request, with the route in `routeKey`. The **access log** has one line per request, with the route and the status code.
+Open the CloudWatch console.
+
+- **Logs:** find your two log groups (their names start with `ItemsApi-{Language}`). The **function's** log has a JSON line from Powertools for each request, with the route in it, plus a line of metrics for each put and delete. The **access log** has one line per request, with the route and the status code.
+- **Traces:** open the X-Ray **Trace map** in the CloudWatch console. It shows your function and the DynamoDB table it calls. Open **Traces** to see each request: the function, then its call to DynamoDB, with how long each took.
+- **Metrics:** under **Metrics**, **All metrics**, open the `ItemsApi` namespace. `ItemPut` and `ItemDeleted` count your puts and deletes. Metrics can take a few minutes to appear.
+
+The console's layout changes from time to time; if a name has moved, search the console for X-Ray or the namespace.
 
 ### The lab check
 

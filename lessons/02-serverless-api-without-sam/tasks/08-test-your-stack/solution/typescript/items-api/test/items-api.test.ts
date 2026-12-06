@@ -14,10 +14,11 @@ test("the table is keyed on id and deleted with the stack", () => {
   });
 });
 
-test("the function knows the table's name", () => {
+test("the function knows the table's name and is traced", () => {
   makeTemplate().hasResourceProperties("AWS::Lambda::Function", {
     Runtime: "nodejs24.x",
     Environment: { Variables: { TABLE_NAME: Match.anyValue() } },
+    TracingConfig: { Mode: "Active" },
   });
 });
 

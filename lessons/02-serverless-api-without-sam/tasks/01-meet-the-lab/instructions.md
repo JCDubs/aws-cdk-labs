@@ -42,7 +42,7 @@ The tutorial clicks through four consoles, then points you to an AWS SAM templat
 - **No hard-coded names.** The tutorial writes the table name into the function's code. You'll pass it in as an environment variable.
 - **Least privilege.** The tutorial uses a managed policy template "for simplicity". You'll grant the function access to one table, and nothing else.
 - **Same answers in both languages.** The tutorial's Python and Node.js code answer `GET` in different shapes. Your handler returns the Node.js shapes in both languages, plus a `404` for a missing item and a `400` for a bad request.
-- **Structured logs.** The handler logs with [Powertools for AWS Lambda](https://docs.aws.amazon.com/powertools/), and the API keeps an access log.
+- **Logs, traces and metrics.** The handler uses [Powertools for AWS Lambda](https://docs.aws.amazon.com/powertools/) for structured logs, X-Ray traces and CloudWatch metrics, and the API keeps an access log.
 - **Proof.** Assertion tests, handler tests with DynamoDB mocked, cdk-nag, a lab check and an integration test.
 
 You'll need [lesson 0](../00-console-to-code/README.md) done first: it bootstrapped your account and taught the basics this lesson builds on.

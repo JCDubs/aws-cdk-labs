@@ -31,6 +31,12 @@ class ItemsApiStack(Stack):
         )
         role = iam.Role(self, "ItemsFunctionRole", assumed_by=iam.ServicePrincipal("lambda.amazonaws.com"))
         function_logs.grant_write(role)
+        Validations.of(role).acknowledge(
+            Acknowledgment(
+                id="AwsSolutions-IAM5[Resource::*]",
+                reason="X-Ray's PutTraceSegments and PutTelemetryRecords don't support resource-level permissions.",
+            )
+        )
 
         # Powertools for AWS Lambda, from the Lambda layer AWS publishes in every Region
         powertools = lambda_.LayerVersion.from_layer_version_arn(
@@ -47,6 +53,7 @@ class ItemsApiStack(Stack):
             handler="items.handler",
             code=lambda_.Code.from_asset("functions"),
             layers=[powertools],
+            tracing=lambda_.Tracing.ACTIVE,
             role=role,
             log_group=function_logs,
             environment={

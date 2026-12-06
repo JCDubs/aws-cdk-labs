@@ -17,15 +17,26 @@ def check(ctx):
         fail("Read the table's name from the TABLE_NAME environment variable, rather than writing it into the code.")
     if ctx.language == "python":
         venv = ctx.workspace / ".venv"
-        for package in ("boto3", "aws_lambda_powertools"):
+        for package in ("boto3", "aws_lambda_powertools", "aws_xray_sdk"):
             if not list(venv.glob(f"**/site-packages/{package}")):
                 fail(
-                    "Install the handler's libraries: `pip install boto3 aws-lambda-powertools`, with the .venv active."
+                    'Install the handler\'s libraries: `pip install boto3 "aws-lambda-powertools[tracer]"`, with the .venv active.'
                 )
-        if "aws-lambda-powertools" not in ctx.read("requirements-dev.txt"):
-            fail("Add boto3 and aws-lambda-powertools to requirements-dev.txt, so the next person gets them too.")
+        if "aws-lambda-powertools[tracer]" not in ctx.read("requirements-dev.txt"):
+            fail(
+                "Add boto3 and aws-lambda-powertools[tracer] to requirements-dev.txt, so the next person gets them too."
+            )
     else:
-        for package in ("@aws-lambda-powertools/logger", "@aws-sdk/lib-dynamodb", "esbuild", "@types/aws-lambda"):
+        packages = ("logger", "tracer", "metrics")
+        for package in (
+            *[f"@aws-lambda-powertools/{p}" for p in packages],
+            "@aws-sdk/lib-dynamodb",
+            "esbuild",
+            "@types/aws-lambda",
+        ):
             if not (ctx.workspace / "node_modules" / package).is_dir():
-                fail(f"{package} isn't installed yet. Run the two `npm install` commands from the instructions.")
-    return "Your handler covers all four routes and reads the table name from its environment."
+                fail(f"{package} isn't installed yet. Run the `npm install` commands from the instructions.")
+    for name in ("Tracer", "Metrics"):
+        if name not in source:
+            fail(f"Your handler doesn't use the Powertools {name} yet. Add it, as the instructions show.")
+    return "Your handler covers all four routes, reads the table name from its environment and uses Powertools."

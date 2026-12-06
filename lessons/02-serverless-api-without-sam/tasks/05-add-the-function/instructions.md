@@ -29,6 +29,7 @@ Then add this after the table:
             handler="items.handler",
             code=lambda_.Code.from_asset("functions"),
             layers=[powertools],
+            tracing=lambda_.Tracing.ACTIVE,
             environment={
                 "TABLE_NAME": table.table_name,
                 "POWERTOOLS_SERVICE_NAME": "items-api",
@@ -60,6 +61,7 @@ Then add this after the table:
     const itemsFunction = new NodejsFunction(this, "ItemsFunction", {
       entry: "functions/items.ts",
       runtime: lambda.Runtime.NODEJS_24_X,
+      tracing: lambda.Tracing.ACTIVE,
       environment: {
         TABLE_NAME: table.tableName,
         POWERTOOLS_SERVICE_NAME: "items-api",
@@ -72,12 +74,13 @@ Then add this after the table:
 
 ### What each part does
 
-- **`NodejsFunction`** is a Lambda function that bundles its own code. When you synthesise, it runs esbuild on `functions/items.ts`: it compiles the TypeScript and pulls in the libraries it imports (the Powertools Logger) into one small file. The AWS SDK is left out, because Lambda's runtime already has it.
+- **`NodejsFunction`** is a Lambda function that bundles its own code. When you synthesise, it runs esbuild on `functions/items.ts`: it compiles the TypeScript and pulls in the libraries it imports (Powertools) into one small file. The AWS SDK is left out, because Lambda's runtime already has it.
 - **`entry`** is the handler file. It exports `handler`, which `NodejsFunction` uses by default.
 :::
 
 - **`TABLE_NAME`** passes the table's real name into the function's environment, where the handler reads it. In the template, it's a reference (`Ref`) to the table, so CloudFormation fills it in.
-- **`POWERTOOLS_SERVICE_NAME`** is the service name Powertools adds to every log line.
+- **`POWERTOOLS_SERVICE_NAME`** is the service name Powertools adds to every log line and metric.
+- **Active tracing** tells Lambda to send a trace to X-Ray for each invocation, which the Tracer adds the DynamoDB calls to. The CDK also gives the function's role permission to send traces. (API Gateway can only trace REST APIs, not HTTP APIs, so traces start at the function.)
 - **The grant** replaces the tutorial's "Simple microservice permissions" policy template. It adds an IAM policy to the function's role that allows the item actions (`GetItem`, `PutItem`, `DeleteItem`, `Scan` and so on) on *this* table only.
 
 ### Synthesise it
@@ -89,4 +92,4 @@ cdk synth
 ::: typescript
 First you'll see esbuild bundle the handler (`Bundling asset ItemsApi-TypeScript/ItemsFunction/...`).
 :::
-In the template, find the `AWS::IAM::Policy`: its `Resource` points at your table's ARN, not `*`. Then press **Check**.
+In the template, find the `AWS::IAM::Policy`: the DynamoDB statement's `Resource` points at your table's ARN, not `*`. The X-Ray statement does use `*`; you'll see why in task 7. Then press **Check**.

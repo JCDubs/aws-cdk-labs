@@ -12,8 +12,8 @@
   },
   "commands": [
     {
-      "python": "pip install boto3 aws-lambda-powertools",
-      "typescript": "npm install @aws-lambda-powertools/logger @aws-sdk/client-dynamodb @aws-sdk/lib-dynamodb && npm install --save-dev esbuild @types/aws-lambda",
+      "python": "pip install boto3 \"aws-lambda-powertools[tracer]\"",
+      "typescript": "npm install @aws-lambda-powertools/logger @aws-lambda-powertools/tracer @aws-lambda-powertools/metrics @aws-sdk/client-dynamodb @aws-sdk/lib-dynamodb && npm install --save-dev esbuild @types/aws-lambda",
       "needsAws": false
     }
   ]

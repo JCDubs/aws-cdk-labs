@@ -5,12 +5,12 @@
   "track": "Serverless",
   "difficulty": "Beginner",
   "duration": "60-90 min",
-  "summary": "Rebuild the API Gateway CRUD tutorial (an HTTP API, one Lambda function and a DynamoDB table) in CDK instead of the console or a SAM template, with handler tests, cdk-nag, a lab check and an integration test.",
+  "summary": "Rebuild the API Gateway CRUD tutorial (an HTTP API, one Lambda function and a DynamoDB table) in CDK instead of the console or a SAM template, with Powertools logs, traces and metrics, handler tests, cdk-nag, a lab check and an integration test.",
   "outcomes": [
     "Define a DynamoDB table, a Lambda function and an HTTP API with routes in the AWS CDK",
     "Keep handler code in the project, bundled and deployed with the stack",
     "Grant a function access to one table instead of using a managed policy",
-    "Log with Powertools for AWS Lambda and turn on API access logs, using an escape hatch",
+    "Add structured logs, X-Ray traces and CloudWatch metrics with Powertools for AWS Lambda, and API access logs through an escape hatch",
     "Unit test a handler with DynamoDB mocked, and test the deployed API with an integration test",
     "Explain what SAM and the CDK each give you"
   ],
@@ -19,6 +19,7 @@
     "AWS Lambda",
     "Amazon DynamoDB",
     "Amazon CloudWatch Logs",
+    "AWS X-Ray",
     "AWS IAM",
     "Powertools for AWS Lambda",
     "apigwv2.HttpApi",

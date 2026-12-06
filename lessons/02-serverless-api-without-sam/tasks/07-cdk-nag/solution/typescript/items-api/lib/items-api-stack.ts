@@ -27,11 +27,16 @@ export class ItemsApiStack extends cdk.Stack {
       assumedBy: new iam.ServicePrincipal("lambda.amazonaws.com"),
     });
     functionLogs.grantWrite(role);
+    cdk.Validations.of(role).acknowledge({
+      id: "AwsSolutions-IAM5[Resource::*]",
+      reason: "X-Ray's PutTraceSegments and PutTelemetryRecords don't support resource-level permissions.",
+    });
 
     // One function handles every route, as in the tutorial
     const itemsFunction = new NodejsFunction(this, "ItemsFunction", {
       entry: "functions/items.ts",
       runtime: lambda.Runtime.NODEJS_24_X,
+      tracing: lambda.Tracing.ACTIVE,
       role,
       logGroup: functionLogs,
       environment: {

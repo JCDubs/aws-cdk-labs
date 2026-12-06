@@ -20,6 +20,7 @@ export class ItemsApiStack extends cdk.Stack {
     const itemsFunction = new NodejsFunction(this, "ItemsFunction", {
       entry: "functions/items.ts",
       runtime: lambda.Runtime.NODEJS_24_X,
+      tracing: lambda.Tracing.ACTIVE,
       environment: {
         TABLE_NAME: table.tableName,
         POWERTOOLS_SERVICE_NAME: "items-api",

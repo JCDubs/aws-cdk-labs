@@ -19,10 +19,14 @@ def test_table_is_keyed_on_id_and_deleted_with_the_stack():
     )
 
 
-def test_function_knows_the_table_name():
+def test_function_knows_the_table_name_and_is_traced():
     make_template().has_resource_properties(
         "AWS::Lambda::Function",
-        {"Runtime": "python3.14", "Environment": {"Variables": {"TABLE_NAME": Match.any_value()}}},
+        {
+            "Runtime": "python3.14",
+            "Environment": {"Variables": {"TABLE_NAME": Match.any_value()}},
+            "TracingConfig": {"Mode": "Active"},
+        },
     )
 
 

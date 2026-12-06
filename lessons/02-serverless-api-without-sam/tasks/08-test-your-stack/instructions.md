@@ -1,6 +1,6 @@
 ## Test your stack
 
-cdk-nag checks general rules. Your tests check *your* rules: the table is keyed on `id` and is deleted with the stack, the function knows the table's name, the API has exactly the tutorial's four routes, the API keeps an access log and no managed policies creep back in. As in lesson 0, the assertions module synthesises the stack in memory, with no AWS account.
+cdk-nag checks general rules. Your tests check *your* rules: the table is keyed on `id` and is deleted with the stack, the function knows the table's name and is traced, the API has exactly the tutorial's four routes, the API keeps an access log and no managed policies creep back in. As in lesson 0, the assertions module synthesises the stack in memory, with no AWS account.
 
 ::: python
 Replace the contents of `items-api/tests/unit/test_items_api_stack.py` with:
@@ -27,10 +27,14 @@ def test_table_is_keyed_on_id_and_deleted_with_the_stack():
     )
 
 
-def test_function_knows_the_table_name():
+def test_function_knows_the_table_name_and_is_traced():
     make_template().has_resource_properties(
         "AWS::Lambda::Function",
-        {"Runtime": "python3.14", "Environment": {"Variables": {"TABLE_NAME": Match.any_value()}}},
+        {
+            "Runtime": "python3.14",
+            "Environment": {"Variables": {"TABLE_NAME": Match.any_value()}},
+            "TracingConfig": {"Mode": "Active"},
+        },
     )
 
 
@@ -73,10 +77,11 @@ test("the table is keyed on id and deleted with the stack", () => {
   });
 });
 
-test("the function knows the table's name", () => {
+test("the function knows the table's name and is traced", () => {
   makeTemplate().hasResourceProperties("AWS::Lambda::Function", {
     Runtime: "nodejs24.x",
     Environment: { Variables: { TABLE_NAME: Match.anyValue() } },
+    TracingConfig: { Mode: "Active" },
   });
 });
 

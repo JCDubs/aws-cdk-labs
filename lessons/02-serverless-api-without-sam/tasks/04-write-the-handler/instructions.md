@@ -8,28 +8,29 @@ Step 2 of the tutorial pastes code into the Lambda console. You'll keep it in yo
 With the virtual environment active:
 
 ```bash
-pip install boto3 aws-lambda-powertools
+pip install boto3 "aws-lambda-powertools[tracer]"
 ```
 
 - **boto3** is the AWS SDK for Python. Lambda's Python runtime already includes it, so you only need it locally, for the tests in task 9.
-- **aws-lambda-powertools** is [Powertools for AWS Lambda](https://docs.aws.amazon.com/powertools/python/latest/). In Lambda it comes from a layer, which you'll add in the next task.
+- **aws-lambda-powertools** is [Powertools for AWS Lambda](https://docs.aws.amazon.com/powertools/python/latest/): a Logger, a Tracer and Metrics. `[tracer]` also installs the AWS X-Ray SDK that the Tracer uses. In Lambda, all of it comes from a layer, which you'll add in the next task.
 
 Neither needs to be deployed with your code, so add them to `items-api/requirements-dev.txt`, under `pytest`:
 
 ```text
 boto3
-aws-lambda-powertools
+aws-lambda-powertools[tracer]
 ```
 
 (`requirements.txt` is for what the CDK app itself needs; `requirements-dev.txt` is for what you need while developing.)
 :::
 ::: typescript
 ```bash
-npm install @aws-lambda-powertools/logger @aws-sdk/client-dynamodb @aws-sdk/lib-dynamodb
+npm install @aws-lambda-powertools/logger @aws-lambda-powertools/tracer @aws-lambda-powertools/metrics
+npm install @aws-sdk/client-dynamodb @aws-sdk/lib-dynamodb
 npm install --save-dev esbuild @types/aws-lambda
 ```
 
-- **`@aws-lambda-powertools/logger`** is the Logger from [Powertools for AWS Lambda](https://docs.aws.amazon.com/powertools/typescript/latest/).
+- **`@aws-lambda-powertools/logger`**, **`tracer`** and **`metrics`** are the Logger, Tracer and Metrics from [Powertools for AWS Lambda](https://docs.aws.amazon.com/powertools/typescript/latest/).
 - **`@aws-sdk/client-dynamodb`** and **`@aws-sdk/lib-dynamodb`** are the AWS SDK v3 for DynamoDB, as in the tutorial's code. Lambda's Node.js runtime already includes the SDK, so it won't be bundled.
 - **esbuild** bundles your handler into one file when the CDK synthesises (next task). Without it, the CDK would try to bundle in Docker.
 - **`@types/aws-lambda`** describes the events Lambda passes to a handler, so TypeScript can check your code.
@@ -53,10 +54,13 @@ import os
 from decimal import Decimal
 
 import boto3
-from aws_lambda_powertools import Logger
+from aws_lambda_powertools import Logger, Metrics, Tracer
+from aws_lambda_powertools.metrics import MetricUnit
 
 # Created once per Lambda environment, then reused by every request it handles
 logger = Logger()
+tracer = Tracer()  # traces boto3's calls, so each DynamoDB request shows up in X-Ray
+metrics = Metrics(namespace="ItemsApi")
 table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
 
 
@@ -91,6 +95,7 @@ def parse_item(body):
     return None
 
 
+@metrics.log_metrics  # sends the metrics this request added, when it finishes
 def handler(event, context):
     route = event["routeKey"]
     logger.info("Handling request", extra={"route_key": route})
@@ -101,6 +106,7 @@ def handler(event, context):
         if item is None:
             return respond(400, "Send JSON with an id (string), a price (number) and a name (string).")
         table.put_item(Item=item)
+        metrics.add_metric(name="ItemPut", unit=MetricUnit.Count, value=1)
         return respond(200, f"Put item {item['id']}")
     if route == "GET /items":
         return respond(200, table.scan().get("Items", []))
@@ -109,6 +115,7 @@ def handler(event, context):
         return respond(200, item) if item else respond(404, f"Item {item_id} not found")
     if route == "DELETE /items/{id}":
         table.delete_item(Key={"id": item_id})
+        metrics.add_metric(name="ItemDeleted", unit=MetricUnit.Count, value=1)
         return respond(200, f"Deleted item {item_id}")
     return respond(400, f'Unsupported route: "{route}"')
 ```
@@ -123,13 +130,18 @@ touch functions/items.ts
 
 ```typescript
 import { Logger } from "@aws-lambda-powertools/logger";
+import { Metrics, MetricUnit } from "@aws-lambda-powertools/metrics";
+import { Tracer } from "@aws-lambda-powertools/tracer";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 
 // Created once per Lambda environment, then reused by every request it handles
 const logger = new Logger();
-const dynamo = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const tracer = new Tracer();
+const metrics = new Metrics({ namespace: "ItemsApi" });
+// Wrapping the client traces its calls, so each DynamoDB request shows up in X-Ray
+const dynamo = DynamoDBDocumentClient.from(tracer.captureAWSv3Client(new DynamoDBClient({})));
 const tableName = process.env.TABLE_NAME;
 
 type Item = { id: string; price: number; name: string };
@@ -157,6 +169,14 @@ function parseItem(body: string | undefined): Item | undefined {
 }
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
+  try {
+    return await handleRequest(event);
+  } finally {
+    metrics.publishStoredMetrics(); // sends the metrics this request added, when it finishes
+  }
+};
+
+async function handleRequest(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> {
   logger.info("Handling request", { routeKey: event.routeKey });
   const id = event.pathParameters?.id;
 
@@ -167,6 +187,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
         return respond(400, "Send JSON with an id (string), a price (number) and a name (string).");
       }
       await dynamo.send(new PutCommand({ TableName: tableName, Item: item }));
+      metrics.addMetric("ItemPut", MetricUnit.Count, 1);
       return respond(200, `Put item ${item.id}`);
     }
     case "GET /items": {
@@ -179,12 +200,13 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     }
     case "DELETE /items/{id}": {
       await dynamo.send(new DeleteCommand({ TableName: tableName, Key: { id } }));
+      metrics.addMetric("ItemDeleted", MetricUnit.Count, 1);
       return respond(200, `Deleted item ${id}`);
     }
     default:
       return respond(400, `Unsupported route: "${event.routeKey}"`);
   }
-};
+}
 ```
 :::
 
@@ -196,10 +218,15 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
 - **Each route** does one DynamoDB call, as in the tutorial: `PutItem`, `Scan`, `GetItem` or `DeleteItem`.
 - **Every answer is JSON**, with a status code. Unlike the tutorial, a missing item answers `404`, and a body without an `id`, `price` and `name` answers `400` before anything touches the table.
 - **`logger.info`** writes one line of JSON per request, with the route in it. Powertools adds the time, the level and the service name, so the logs are easy to search later.
+- **The Tracer** sends traces to [AWS X-Ray](https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html). Lambda traces each invocation once you switch tracing on (next task); the Tracer adds each DynamoDB call to that trace, so you can see how long every call took. On your machine, outside Lambda, it switches itself off.
+- **Metrics** count what your API does: `ItemPut` for each item saved and `ItemDeleted` for each item deleted, in a CloudWatch namespace called `ItemsApi`. Powertools writes them into the log in CloudWatch's [embedded metric format](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format.html), and CloudWatch turns those log lines into metrics. No extra permissions, and no API calls on the request's path. They're only sent at the end of each request, which is what the next point is for.
 ::: python
+- **`@metrics.log_metrics`** wraps the handler, and sends the metrics the request added when it finishes.
 - **`to_number`**: DynamoDB hands numbers back to boto3 as `Decimal`, which Python's `json` can't write. It turns them back into plain numbers, so `12345` comes back as `12345`.
 :::
 ::: typescript
+- **`handler` and `handleRequest`**: `handler` runs the request in `handleRequest`, then sends the metrics it added in `finally`, whatever happened.
+- **`captureAWSv3Client`** wraps the DynamoDB client, so the Tracer sees every call it makes.
 - **The document client** (`DynamoDBDocumentClient`) lets you read and write plain JavaScript objects, instead of DynamoDB's typed format (`{ "S": "123" }`).
 :::
 

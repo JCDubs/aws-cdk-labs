@@ -37,11 +37,12 @@ cdk.Validations.of(app).addPlugins(new AwsSolutionsChecks(app));
 ```
 :::
 
-Run `cdk synth`. It fails with four rules:
+Run `cdk synth`. It fails with five rules:
 
 | Finding | What it means | What you'll do |
 | --- | --- | --- |
 | **AwsSolutions-IAM4** | The function's role uses the managed policy `AWSLambdaBasicExecutionRole`, which can write to *any* log group | Fix: its own log group and role, as in lesson 0 |
+| **AwsSolutions-IAM5** | The role's policy has a wildcard (`*`) resource: the X-Ray permissions | Acknowledge: X-Ray doesn't support anything narrower |
 | **AwsSolutions-L1** | The function isn't on the newest runtime | Acknowledge: the newest is in preview |
 | **AwsSolutions-APIG1** | The API has no access log | Fix: add one |
 | **AwsSolutions-APIG4** | The API's routes have no authorisation (once per route) | Acknowledge: the tutorial's API is public on purpose |
@@ -110,9 +111,32 @@ And pass both to the function, after `runtime: ...`:
 ```
 :::
 
-The table grant from task 5 now adds its permissions to this role, so the function can still use the table.
+The table grant from task 5 now adds its permissions to this role, so the function can still use the table. So does active tracing.
 
-### 3. Acknowledge the runtime (L1)
+### 3. Acknowledge the X-Ray wildcard (IAM5)
+
+Active tracing gives the role `xray:PutTraceSegments` and `xray:PutTelemetryRecords` on `*`. Those actions [don't support resource-level permissions](https://docs.aws.amazon.com/service-authorization/latest/reference/list_awsx-ray.html), so `*` is the only option. Record that on the role, after the `grant_write` / `grantWrite` line. The `[Resource::*]` part limits the acknowledgement to that one wildcard: if a wider permission ever crept in, cdk-nag would still catch it.
+
+::: python
+```python
+        Validations.of(role).acknowledge(
+            Acknowledgment(
+                id="AwsSolutions-IAM5[Resource::*]",
+                reason="X-Ray's PutTraceSegments and PutTelemetryRecords don't support resource-level permissions.",
+            )
+        )
+```
+:::
+::: typescript
+```typescript
+    cdk.Validations.of(role).acknowledge({
+      id: "AwsSolutions-IAM5[Resource::*]",
+      reason: "X-Ray's PutTraceSegments and PutTelemetryRecords don't support resource-level permissions.",
+    });
+```
+:::
+
+### 4. Acknowledge the runtime (L1)
 
 After the function:
 
@@ -135,7 +159,7 @@ After the function:
 ```
 :::
 
-### 4. Acknowledge the open routes (APIG4)
+### 5. Acknowledge the open routes (APIG4)
 
 The tutorial's API has no sign-in, so you can call it with `curl`. That's a decision, so record it on the API, after the routes. An acknowledgement on a construct covers everything inside it, so this one covers all four routes:
 
@@ -160,7 +184,7 @@ The tutorial's API has no sign-in, so you can call it with `curl`. That's a deci
 
 For a real API, you'd add an authoriser instead: Cognito user pools, JWTs or IAM. The Wild Rydes lesson adds one.
 
-### 5. Add an access log (APIG1)
+### 6. Add an access log (APIG1)
 
 An **access log** records one line per request: who called which route, and what status they got. It's how you'd find out who's calling your API, or why they're getting errors.
 

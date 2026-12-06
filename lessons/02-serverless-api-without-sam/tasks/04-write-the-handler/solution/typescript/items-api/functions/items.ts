@@ -1,11 +1,16 @@
 import { Logger } from "@aws-lambda-powertools/logger";
+import { Metrics, MetricUnit } from "@aws-lambda-powertools/metrics";
+import { Tracer } from "@aws-lambda-powertools/tracer";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 
 // Created once per Lambda environment, then reused by every request it handles
 const logger = new Logger();
-const dynamo = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+const tracer = new Tracer();
+const metrics = new Metrics({ namespace: "ItemsApi" });
+// Wrapping the client traces its calls, so each DynamoDB request shows up in X-Ray
+const dynamo = DynamoDBDocumentClient.from(tracer.captureAWSv3Client(new DynamoDBClient({})));
 const tableName = process.env.TABLE_NAME;
 
 type Item = { id: string; price: number; name: string };
@@ -33,6 +38,14 @@ function parseItem(body: string | undefined): Item | undefined {
 }
 
 export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> => {
+  try {
+    return await handleRequest(event);
+  } finally {
+    metrics.publishStoredMetrics(); // sends the metrics this request added, when it finishes
+  }
+};
+
+async function handleRequest(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyStructuredResultV2> {
   logger.info("Handling request", { routeKey: event.routeKey });
   const id = event.pathParameters?.id;
 
@@ -43,6 +56,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
         return respond(400, "Send JSON with an id (string), a price (number) and a name (string).");
       }
       await dynamo.send(new PutCommand({ TableName: tableName, Item: item }));
+      metrics.addMetric("ItemPut", MetricUnit.Count, 1);
       return respond(200, `Put item ${item.id}`);
     }
     case "GET /items": {
@@ -55,9 +69,10 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     }
     case "DELETE /items/{id}": {
       await dynamo.send(new DeleteCommand({ TableName: tableName, Key: { id } }));
+      metrics.addMetric("ItemDeleted", MetricUnit.Count, 1);
       return respond(200, `Deleted item ${id}`);
     }
     default:
       return respond(400, `Unsupported route: "${event.routeKey}"`);
   }
-};
+}

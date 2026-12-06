@@ -134,13 +134,15 @@ Run all your tests:
 ```bash
 python -m pytest
 ```
+
+pytest may warn `No application metrics to publish` for the `GET` tests. That's expected: only puts and deletes add metrics.
 :::
 ::: typescript
 ```bash
 npm test
 ```
 
-You'll see a line of JSON for each request: that's the Powertools Logger, writing what it would write to CloudWatch.
+You'll see lines of JSON as the tests run: the Powertools Logger and Metrics, writing what they would write to CloudWatch.
 :::
 
 Make them all pass, then press **Check**.

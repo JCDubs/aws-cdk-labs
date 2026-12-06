@@ -6,7 +6,7 @@ Rebuild the API Gateway tutorial [Create a CRUD HTTP API with Lambda and DynamoD
 
 The tutorial's API: a DynamoDB table of items, one Lambda function, and an HTTP API with four routes (`PUT /items`, `GET /items`, `GET /items/{id}` and `DELETE /items/{id}`). At the end, the tutorial's `curl` commands create, list, get and delete an item. Around it you'll build:
 
-- a handler kept in your project, that reads the table name from its environment and logs with Powertools for AWS Lambda;
+- a handler kept in your project, that reads the table name from its environment and uses Powertools for AWS Lambda for structured logs, X-Ray traces and CloudWatch metrics;
 - a grant to one table instead of the tutorial's managed policy, and the function's own log group;
 - an API access log, set through a CDK escape hatch;
 - cdk-nag's AWS Solutions checks, with each finding fixed or acknowledged with a written reason;
@@ -24,14 +24,14 @@ Pick **Python** or **TypeScript** at the top of the lab page. Both build the sam
 | 1. Meet the lab | What the tutorial builds, and SAM vs CDK | |
 | 2. Create the project with cdk init | `cdk init app` in an empty `items-api` folder | |
 | 3. Add the DynamoDB table | A `TableV2` keyed on `id` | |
-| 4. Write the Lambda handler | The four routes, in `functions/` | |
-| 5. Add the Lambda function | Environment, Powertools and a grant to the table | |
+| 4. Write the Lambda handler | The four routes, with Powertools logs, traces and metrics | |
+| 5. Add the Lambda function | Environment, active tracing and a grant to the table | |
 | 6. Add the HTTP API | Four routes, one Lambda integration, an output | |
-| 7. Turn on cdk-nag and fix what it finds | A role and log group, an access log and two acknowledgements | |
+| 7. Turn on cdk-nag and fix what it finds | A role and log group, an access log and three acknowledgements | |
 | 8. Test your stack | Assertion tests on the template | |
 | 9. Test your handler | Unit tests with DynamoDB mocked | |
 | 10. Deploy your API | `cdk deploy --outputs-file outputs.json` | Yes |
-| 11. Call your API | The tutorial's `curl` commands; the lab check calls them too | Yes |
+| 11. Call your API | The tutorial's `curl` commands, then logs, traces and metrics; the lab check calls them too | Yes |
 | 12. Write an integration test | A test that calls the deployed API | Yes |
 | 13. Clean up | `cdk destroy` | Yes |
 
@@ -51,7 +51,7 @@ From the repo root, run `./start.sh --profile <your-profile> --region <your-regi
 
 ## Cost and clean-up
 
-The lesson uses on-demand DynamoDB, Lambda and HTTP API requests, which are charged per request; a lesson's worth of calls is small, and much of it may fall inside the AWS free tier. Both log groups keep logs for one week. Task 13 deletes the stack, including the table, its items and both log groups (they have `RemovalPolicy.DESTROY`). The `CDKToolkit` bootstrap stack stays because every lesson uses it.
+The lesson uses on-demand DynamoDB, Lambda, HTTP API and X-Ray requests, and a few custom CloudWatch metrics, which are charged by use; a lesson's worth of calls is small, and much of it may fall inside the AWS free tier. Both log groups keep logs for one week. Task 13 deletes the stack, including the table, its items and both log groups (they have `RemovalPolicy.DESTROY`). The `CDKToolkit` bootstrap stack stays because every lesson uses it.
 
 The API is public while the stack exists, as in the AWS tutorial. Do the clean-up task when you finish.
 
