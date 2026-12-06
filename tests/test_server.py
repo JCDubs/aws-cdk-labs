@@ -114,6 +114,13 @@ def test_files_round_trip(client):
     assert "# mine" not in client.get(f"{API}/file?language=python&path={path}").json()["content"]
 
 
+def test_a_web_page_can_be_edited(client):
+    path = "fixture/frontend/index.html"
+    client.get(f"{API}/state?language=python")
+    assert client.put(f"{API}/file?language=python&path={path}", json={"content": "<p>hi</p>\n"}).status_code == 200
+    assert client.get(f"{API}/file?language=python&path={path}").json()["content"] == "<p>hi</p>\n"
+
+
 @pytest.mark.parametrize("path", ["../../../pyproject.toml", "/etc/passwd.txt", "cdk.out/x.json", "app.sh"])
 def test_files_outside_the_project_are_refused(client, path):
     client.get(f"{API}/state?language=python")

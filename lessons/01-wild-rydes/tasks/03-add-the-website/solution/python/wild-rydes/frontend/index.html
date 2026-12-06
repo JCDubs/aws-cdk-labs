@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wild Rydes</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    h1 { color: #6b2fa3; }
+    label { display: block; margin-top: 0.75rem; }
+    input { width: 100%; padding: 0.4rem; box-sizing: border-box; }
+    button { margin: 1rem 0.5rem 0 0; padding: 0.5rem 1rem; }
+    #status { padding: 0.75rem; background: #f3eefa; border-radius: 0.5rem; }
+  </style>
+</head>
+<body>
+  <h1>🦄 Wild Rydes</h1>
+  <p>Unicorns on demand. Register, sign in, then request a ride.</p>
+
+  <section id="account">
+    <h2>Your account</h2>
+    <label>Email <input id="email" type="email" autocomplete="username"></label>
+    <label>Password <input id="password" type="password" autocomplete="current-password"></label>
+    <button id="register">Register</button>
+    <button id="sign-in">Sign in</button>
+    <label>Verification code (from your email, after you register)
+      <input id="code" inputmode="numeric">
+    </label>
+    <button id="verify">Verify</button>
+  </section>
+
+  <section id="ride" hidden>
+    <h2>Request a unicorn</h2>
+    <label>Pickup latitude <input id="latitude" type="number" step="any" value="47.6174755835663"></label>
+    <label>Pickup longitude <input id="longitude" type="number" step="any" value="-122.28837066650185"></label>
+    <button id="request">Request unicorn</button>
+    <button id="sign-out">Sign out</button>
+  </section>
+
+  <p id="status" role="status">Loading...</p>
+
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const show = (message) => ($("status").textContent = message);
+    let config;
+
+    // Call Amazon Cognito's API directly: SignUp, ConfirmSignUp and InitiateAuth
+    // don't need AWS credentials, only the app client's ID.
+    async function cognito(action, body) {
+      const response = await fetch(`https://cognito-idp.${config.cognito.region}.amazonaws.com/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-amz-json-1.1",
+          "X-Amz-Target": `AWSCognitoIdentityProviderService.${action}`,
+        },
+        body: JSON.stringify({ ClientId: config.cognito.userPoolClientId, ...body }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || result.__type);
+      return result;
+    }
+
+    function signedIn(token) {
+      if (token) sessionStorage.setItem("idToken", token);
+      else sessionStorage.removeItem("idToken");
+      $("ride").hidden = !token;
+    }
+
+    async function run(action) {
+      try {
+        show(await action());
+      } catch (error) {
+        show(`Something went wrong: ${error.message}`);
+      }
+    }
+
+    $("register").onclick = () => run(async () => {
+      const email = $("email").value;
+      await cognito("SignUp", {
+        Username: email,
+        Password: $("password").value,
+        UserAttributes: [{ Name: "email", Value: email }],
+      });
+      return `Registered. Check ${email} for a verification code, enter it and press Verify.`;
+    });
+
+    $("verify").onclick = () => run(async () => {
+      await cognito("ConfirmSignUp", { Username: $("email").value, ConfirmationCode: $("code").value.trim() });
+      return "Verified. Now sign in.";
+    });
+
+    $("sign-in").onclick = () => run(async () => {
+      const result = await cognito("InitiateAuth", {
+        AuthFlow: "USER_PASSWORD_AUTH",
+        AuthParameters: { USERNAME: $("email").value, PASSWORD: $("password").value },
+      });
+      signedIn(result.AuthenticationResult.IdToken);
+      return "Signed in. Where shall we pick you up?";
+    });
+
+    $("sign-out").onclick = () => run(async () => {
+      signedIn(null);
+      return "Signed out.";
+    });
+
+    $("request").onclick = () => run(async () => {
+      const response = await fetch(`${config.api.invokeUrl}ride`, {
+        method: "POST",
+        headers: { Authorization: sessionStorage.getItem("idToken"), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          PickupLocation: { Latitude: Number($("latitude").value), Longitude: Number($("longitude").value) },
+        }),
+      });
+      if (response.status === 401) {
+        signedIn(null);
+        return "Your sign-in has expired. Sign in again.";
+      }
+      const ride = await response.json();
+      if (!response.ok) throw new Error(ride.message || response.statusText);
+      return `${ride.Unicorn.Name}, a ${ride.Unicorn.Color} unicorn, is on the way. ETA: ${ride.Eta}. Ride ${ride.RideId}.`;
+    });
+
+    // config.json is written by the CDK when it deploys the site: nothing here is hard-coded.
+    fetch("config.json")
+      .then((response) => response.json())
+      .then((settings) => {
+        config = settings;
+        signedIn(sessionStorage.getItem("idToken"));
+        show("Ready.");
+      })
+      .catch(() => show("Couldn't load config.json. Has the stack been deployed?"));
+  </script>
+</body>
+</html>

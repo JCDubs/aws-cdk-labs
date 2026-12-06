@@ -25,7 +25,7 @@ WORKSPACES = Path(os.environ.get("LABS_WORKSPACES") or REPO_ROOT / "workspace")
 # content it downloaded from GitHub; otherwise it's the repo itself.
 CONTENT_ROOT = Path(os.environ.get("LABS_CONTENT_DIR") or REPO_ROOT)
 HIDDEN_PARTS = {".labs", "cdk.out", "node_modules", "__pycache__", ".pytest_cache", ".venv"}
-EDITABLE_SUFFIXES = {".py", ".ts", ".json", ".md", ".txt", ".toml", ".yml", ".yaml"}
+EDITABLE_SUFFIXES = {".py", ".ts", ".json", ".md", ".txt", ".toml", ".yml", ".yaml", ".html", ".css"}
 MAX_FILE_BYTES = 512 * 1024
 
 

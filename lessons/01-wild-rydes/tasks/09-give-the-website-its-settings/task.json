@@ -1,0 +1,18 @@
+{
+  "title": "Give the website its settings",
+  "kind": "code",
+  "files": {
+    "python": [
+      "wild-rydes/wild_rydes/wild_rydes_stack.py"
+    ],
+    "typescript": [
+      "wild-rydes/lib/wild-rydes-stack.ts"
+    ]
+  },
+  "commands": [
+    {
+      "run": "cdk synth",
+      "needsAws": false
+    }
+  ]
+}

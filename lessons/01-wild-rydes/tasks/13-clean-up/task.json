@@ -1,0 +1,17 @@
+{
+  "title": "Clean up",
+  "kind": "aws",
+  "files": {
+    "python": [
+      "wild-rydes/wild_rydes/wild_rydes_stack.py"
+    ],
+    "typescript": [
+      "wild-rydes/lib/wild-rydes-stack.ts"
+    ]
+  },
+  "commands": [
+    {
+      "run": "cdk destroy WildRydes-{Language} --force"
+    }
+  ]
+}

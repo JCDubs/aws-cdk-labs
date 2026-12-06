@@ -1,0 +1,12 @@
+{
+  "title": "Ride a unicorn",
+  "kind": "aws",
+  "files": {
+    "python": [
+      "wild-rydes/frontend/index.html"
+    ],
+    "typescript": [
+      "wild-rydes/frontend/index.html"
+    ]
+  }
+}

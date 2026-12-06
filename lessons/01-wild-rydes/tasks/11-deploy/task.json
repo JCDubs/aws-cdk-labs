@@ -1,0 +1,20 @@
+{
+  "title": "Deploy Wild Rydes",
+  "kind": "aws",
+  "files": {
+    "python": [
+      "wild-rydes/wild_rydes/wild_rydes_stack.py"
+    ],
+    "typescript": [
+      "wild-rydes/lib/wild-rydes-stack.ts"
+    ]
+  },
+  "commands": [
+    {
+      "run": "cdk diff WildRydes-{Language}"
+    },
+    {
+      "run": "cdk deploy WildRydes-{Language} --require-approval never"
+    }
+  ]
+}

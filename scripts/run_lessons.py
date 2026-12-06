@@ -55,6 +55,8 @@ def run_commands(workspace: Workspace, task: Task, offline: bool, before: bool) 
         if command.before != before or (offline and command.needs_aws):
             continue
         line = command.for_language(workspace.language)
+        if not line:
+            continue
         print(f"    $ {line}", flush=True)
         cwd = workspace.project if workspace.project.is_dir() else workspace.path
         result = subprocess.run(line, shell=True, cwd=cwd, env=workspace.environment(), capture_output=True, text=True)

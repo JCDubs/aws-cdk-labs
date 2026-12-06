@@ -1,0 +1,23 @@
+{
+  "title": "Turn on cdk-nag from the start",
+  "kind": "code",
+  "files": {
+    "python": [
+      "wild-rydes/app.py"
+    ],
+    "typescript": [
+      "wild-rydes/bin/wild-rydes.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "pip install cdk-nag",
+      "typescript": "npm install cdk-nag",
+      "needsAws": false
+    },
+    {
+      "run": "cdk synth",
+      "needsAws": false
+    }
+  ]
+}

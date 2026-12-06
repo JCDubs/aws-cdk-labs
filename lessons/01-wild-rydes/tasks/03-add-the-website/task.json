@@ -1,0 +1,12 @@
+{
+  "title": "Add the Wild Rydes page",
+  "kind": "code",
+  "files": {
+    "python": [
+      "wild-rydes/frontend/index.html"
+    ],
+    "typescript": [
+      "wild-rydes/frontend/index.html"
+    ]
+  }
+}
