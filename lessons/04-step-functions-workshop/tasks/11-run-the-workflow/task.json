@@ -1,0 +1,12 @@
+{
+  "title": "Run orders through it",
+  "kind": "aws",
+  "files": {
+    "python": [
+      "order-workflow/order_workflow/order_workflow_stack.py"
+    ],
+    "typescript": [
+      "order-workflow/lib/order-workflow-stack.ts"
+    ]
+  }
+}

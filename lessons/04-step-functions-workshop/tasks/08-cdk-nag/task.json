@@ -1,0 +1,25 @@
+{
+  "title": "Turn on cdk-nag and fix what it finds",
+  "kind": "code",
+  "files": {
+    "python": [
+      "order-workflow/app.py",
+      "order-workflow/order_workflow/order_workflow_stack.py"
+    ],
+    "typescript": [
+      "order-workflow/bin/order-workflow.ts",
+      "order-workflow/lib/order-workflow-stack.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "pip install cdk-nag",
+      "typescript": "npm install cdk-nag",
+      "needsAws": false
+    },
+    {
+      "run": "cdk synth",
+      "needsAws": false
+    }
+  ]
+}

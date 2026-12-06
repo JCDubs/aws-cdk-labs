@@ -1,0 +1,20 @@
+{
+  "title": "Deploy your workflow",
+  "kind": "aws",
+  "files": {
+    "python": [
+      "order-workflow/order_workflow/order_workflow_stack.py"
+    ],
+    "typescript": [
+      "order-workflow/lib/order-workflow-stack.ts"
+    ]
+  },
+  "commands": [
+    {
+      "run": "cdk diff OrderWorkflow-{Language}"
+    },
+    {
+      "run": "cdk deploy OrderWorkflow-{Language} --require-approval never --outputs-file outputs.json"
+    }
+  ]
+}
