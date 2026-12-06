@@ -204,6 +204,7 @@ uv run python scripts/run_lessons.py --mode full --lesson 00-console-to-code
 | 0 | [From Console to Code: Your First CDK App and Pipeline](lessons/00-console-to-code/README.md) | Foundations | Beginner |
 | 2 | [Your First Serverless API Without SAM: Lambda, API Gateway and DynamoDB](lessons/02-serverless-api-without-sam/README.md) | Serverless | Beginner |
 | 3 | [Serverless Patterns in CDK: Asynchronous APIs with SQS and EventBridge](lessons/03-serverless-patterns/README.md) | Serverless | Intermediate |
+| 4 | [Step Functions Workshop, Code First](lessons/04-step-functions-workshop/README.md) | Serverless | Intermediate |
 
 More are on the way. Each one follows the [lesson standard](docs/lesson-standard.md).
 

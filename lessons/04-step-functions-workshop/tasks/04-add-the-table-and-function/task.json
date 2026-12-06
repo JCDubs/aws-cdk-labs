@@ -1,0 +1,22 @@
+{
+  "title": "Add the table and the function",
+  "kind": "code",
+  "files": {
+    "python": [
+      "order-workflow/order_workflow/order_workflow_stack.py"
+    ],
+    "typescript": [
+      "order-workflow/lib/order-workflow-stack.ts"
+    ]
+  },
+  "commands": [
+    {
+      "typescript": "npm install --save-dev esbuild",
+      "needsAws": false
+    },
+    {
+      "run": "cdk synth",
+      "needsAws": false
+    }
+  ]
+}

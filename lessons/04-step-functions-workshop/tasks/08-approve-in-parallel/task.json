@@ -1,0 +1,18 @@
+{
+  "title": "Approve in parallel: record and announce",
+  "kind": "code",
+  "files": {
+    "python": [
+      "order-workflow/order_workflow/order_workflow_stack.py"
+    ],
+    "typescript": [
+      "order-workflow/lib/order-workflow-stack.ts"
+    ]
+  },
+  "commands": [
+    {
+      "run": "cdk synth",
+      "needsAws": false
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "title": "Test your workflow's definition",
+  "kind": "code",
+  "files": {
+    "python": [
+      "order-workflow/tests/unit/workflow_definition.py",
+      "order-workflow/tests/unit/test_order_workflow_stack.py"
+    ],
+    "typescript": [
+      "order-workflow/test/workflow-definition.ts",
+      "order-workflow/test/order-workflow.test.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "pip install -r requirements-dev.txt && python -m pytest",
+      "typescript": "npm test",
+      "needsAws": false
+    }
+  ]
+}

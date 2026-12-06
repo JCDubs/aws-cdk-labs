@@ -1,0 +1,24 @@
+{
+  "title": "Create the project with cdk init",
+  "kind": "code",
+  "files": {
+    "python": [
+      "order-workflow/app.py"
+    ],
+    "typescript": [
+      "order-workflow/bin/order-workflow.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "mkdir order-workflow && cd order-workflow && cdk init app --language python",
+      "typescript": "mkdir order-workflow && cd order-workflow && cdk init app --language typescript",
+      "needsAws": false,
+      "before": true
+    },
+    {
+      "run": "cdk ls",
+      "needsAws": false
+    }
+  ]
+}

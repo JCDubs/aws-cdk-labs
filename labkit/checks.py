@@ -85,6 +85,21 @@ class Synth:
             if resource.get("Type") == resource_type
         }
 
+    def state_machines(self, stack: str) -> dict[str, dict]:
+        """Each Step Functions state machine's definition, parsed, keyed by logical ID.
+
+        CloudFormation fills in names and ARNs (``Ref``, ``Fn::GetAtt``) at deploy time, so
+        they appear here as the placeholder ``<token>``.
+        """
+        definitions = {}
+        for logical_id, resource in self.resources("AWS::StepFunctions::StateMachine", stack=stack).items():
+            body = resource["Properties"].get("DefinitionString", "{}")
+            if isinstance(body, dict) and "Fn::Join" in body:
+                separator, parts = body["Fn::Join"]
+                body = separator.join(part if isinstance(part, str) else "<token>" for part in parts)
+            definitions[logical_id] = json.loads(body) if isinstance(body, str) else {}
+        return definitions
+
     def validation_report(self) -> dict | None:
         path = self.outdir / "validation-report.json"
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None

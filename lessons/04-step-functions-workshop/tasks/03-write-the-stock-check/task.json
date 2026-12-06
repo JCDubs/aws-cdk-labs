@@ -1,0 +1,12 @@
+{
+  "title": "Write the stock check",
+  "kind": "code",
+  "files": {
+    "python": [
+      "order-workflow/functions/check_stock.py"
+    ],
+    "typescript": [
+      "order-workflow/functions/check-stock.ts"
+    ]
+  }
+}
