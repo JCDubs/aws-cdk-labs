@@ -1,0 +1,27 @@
+{
+  "title": "Turn on cdk-nag and fix what it finds",
+  "kind": "code",
+  "files": {
+    "python": [
+      "user-profile/app.py",
+      "user-profile/user_profile/user_profile_stack.py",
+      "user-profile/user_profile/failure_queue.py"
+    ],
+    "typescript": [
+      "user-profile/bin/user-profile.ts",
+      "user-profile/lib/user-profile-stack.ts",
+      "user-profile/lib/failure-queue.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "pip install cdk-nag",
+      "typescript": "npm install cdk-nag",
+      "needsAws": false
+    },
+    {
+      "run": "cdk synth",
+      "needsAws": false
+    }
+  ]
+}

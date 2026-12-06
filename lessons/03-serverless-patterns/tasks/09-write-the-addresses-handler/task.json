@@ -1,0 +1,12 @@
+{
+  "title": "Write the addresses handler",
+  "kind": "code",
+  "files": {
+    "python": [
+      "user-profile/functions/addresses.py"
+    ],
+    "typescript": [
+      "user-profile/functions/addresses.ts"
+    ]
+  }
+}

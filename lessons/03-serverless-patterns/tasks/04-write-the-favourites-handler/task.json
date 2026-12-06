@@ -1,0 +1,20 @@
+{
+  "title": "Write the favourites handler",
+  "kind": "code",
+  "files": {
+    "python": [
+      "user-profile/functions/favourites.py",
+      "user-profile/requirements-dev.txt"
+    ],
+    "typescript": [
+      "user-profile/functions/favourites.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "pip install boto3 aws-lambda-powertools",
+      "typescript": "npm install @aws-lambda-powertools/batch @aws-lambda-powertools/logger @aws-sdk/client-dynamodb @aws-sdk/lib-dynamodb && npm install --save-dev esbuild @types/aws-lambda",
+      "needsAws": false
+    }
+  ]
+}

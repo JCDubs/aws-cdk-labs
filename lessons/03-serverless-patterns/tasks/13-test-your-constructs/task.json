@@ -1,0 +1,19 @@
+{
+  "title": "Test your constructs",
+  "kind": "code",
+  "files": {
+    "python": [
+      "user-profile/tests/unit/test_queue_processor.py"
+    ],
+    "typescript": [
+      "user-profile/test/queue-processor.test.ts"
+    ]
+  },
+  "commands": [
+    {
+      "python": "pip install -r requirements-dev.txt && python -m pytest",
+      "typescript": "npm test",
+      "needsAws": false
+    }
+  ]
+}
