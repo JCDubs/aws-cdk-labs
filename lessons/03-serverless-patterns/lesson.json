@@ -1,0 +1,49 @@
+{
+  "number": 3,
+  "emoji": "🧩",
+  "title": "Serverless Patterns in CDK: Asynchronous APIs with SQS and EventBridge",
+  "track": "Serverless",
+  "difficulty": "Intermediate",
+  "duration": "2 hours",
+  "summary": "Rebuild the asynchronous module of the Serverless Patterns Workshop in CDK: an HTTP API that hands requests straight to SQS and EventBridge, Lambda functions that process them, and your own tested constructs for batches, retries, failure queues and alarms.",
+  "outcomes": [
+    "Explain when an API should answer at once and when it should accept work and process it later",
+    "Send API requests straight to SQS and EventBridge with HTTP API service integrations, with no function in between",
+    "Process SQS messages in batches, reporting only the messages that failed",
+    "Catch failures with a dead-letter queue for SQS and an on-failure destination for asynchronous Lambda invocations",
+    "Write your own CDK constructs that validate their props and build alarms in, and test them on their own",
+    "Prove the result with a lab check, then break it on purpose and watch the failure land"
+  ],
+  "services": [
+    "Amazon API Gateway (HTTP APIs)",
+    "Amazon SQS",
+    "Amazon EventBridge",
+    "AWS Lambda",
+    "Amazon DynamoDB",
+    "Amazon CloudWatch",
+    "Powertools for AWS Lambda",
+    "HttpSqsIntegration",
+    "HttpEventBridgeIntegration",
+    "SqsEventSource",
+    "SqsDestination",
+    "events.Rule",
+    "dynamodb.TableV2",
+    "cdk-nag"
+  ],
+  "sourceLabs": [
+    {
+      "title": "Serverless Patterns Workshop (module: Asynchronous invocation)",
+      "url": "https://catalog.workshops.aws/serverless-patterns/en-US"
+    },
+    {
+      "title": "Amazon API Gateway Developer Guide: Integration subtype reference for HTTP APIs",
+      "url": "https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-aws-services-reference.html"
+    }
+  ],
+  "prerequisites": [
+    "00-console-to-code",
+    "02-serverless-api-without-sam"
+  ],
+  "status": "draft",
+  "projectFolder": "user-profile"
+}
