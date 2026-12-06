@@ -5,11 +5,12 @@
   "track": "Serverless",
   "difficulty": "Intermediate",
   "duration": "2 hours",
-  "summary": "Build an order workflow in AWS Step Functions with the CDK instead of the console's designer: direct DynamoDB calls, a Map with retries and catches, a human approval that waits for a task token, and JSONata throughout. Then test single states with the TestState API.",
+  "summary": "Build an order workflow in AWS Step Functions with the CDK instead of the console's designer: direct DynamoDB calls, a Map with retries and catches, a Parallel state, a human approval that waits for a task token, and JSONata throughout. Then test single states with the TestState API.",
   "outcomes": [
     "Write a Step Functions state machine in Python or TypeScript, with JSONata and workflow variables, instead of pasting Amazon States Language",
     "Call DynamoDB straight from a workflow, with no Lambda function in between",
     "Process a list with a Map state, retry errors worth retrying and catch the rest",
+    "Run independent steps at the same time with a Parallel state, and put events on EventBridge from a workflow",
     "Pause a workflow for a person's approval with the wait-for-task-token pattern",
     "Test a workflow's definition with assertion tests, and single states with the TestState API and mocks",
     "Add logging, tracing and an encrypted topic because cdk-nag asks, and explain each acknowledgement"
@@ -19,16 +20,19 @@
     "AWS Lambda",
     "Amazon DynamoDB",
     "Amazon SNS",
+    "Amazon EventBridge",
     "Amazon CloudWatch Logs",
     "AWS X-Ray",
     "AWS IAM",
     "sfn.StateMachine",
     "sfn.Map",
     "sfn.Choice",
+    "sfn.Parallel",
     "tasks.LambdaInvoke",
     "tasks.DynamoPutItem",
     "tasks.DynamoUpdateItem",
     "tasks.SnsPublish",
+    "tasks.EventBridgePutEvents",
     "cdk-nag"
   ],
   "sourceLabs": [

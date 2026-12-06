@@ -50,7 +50,7 @@ aws stepfunctions start-execution --state-machine-arn <your-arn> --input file://
 
 Open your state machine in the Step Functions console and look at **Executions**:
 
-- **order-1** has **Succeeded**. Open it: the **Graph view** colours each state it passed through. It skipped the approval.
+- **order-1** has **Succeeded**. Open it: the **Graph view** colours each state it passed through. It skipped the approval, and went through both branches of `ApproveOrder` at once.
 - **order-3** has **Succeeded** too, through `RejectOrder`. Choose `CheckStock` in the graph and you'll see the `OutOfStock` error and the catch that took it.
 - **order-4** has **Failed**, with the error `OrderFailed`. Open its **Events**: `CheckItem` failed with `StockServiceUnavailable`, waited, tried again, three times, and then the catch-all sent it to `OrderFailed`. That's the error-handling tutorial's result.
 - **order-2** is still **Running**: it's waiting at `WaitForApproval`, and it'll wait for up to an hour.

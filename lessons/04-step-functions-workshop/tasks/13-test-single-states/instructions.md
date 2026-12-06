@@ -150,10 +150,10 @@ npm test
 
 ### What each part does
 
-- **The same helper as task 9** gives you the definition, with stand-ins for the table, function and topic. TestState needs the whole definition when you name a state with `stateName`.
+- **The same helper as task 10** gives you the definition, with stand-ins for the table, function and topic. TestState needs the whole definition when you name a state with `stateName`.
 - **`variables`** sets the workflow variables the state reads, as `ReceiveOrder` would have. `NeedsApproval` only reads `$total`, so that's all it needs.
 - **`mock`** replaces the call a Task or Map state would make. `errorOutput` pretends the call failed with that error; `result` would pretend it succeeded. Either way, nothing real is called.
 - **`status`** says what happened: `SUCCEEDED`, `FAILED`, `RETRIABLE` (a retry would run) or `CAUGHT_ERROR` (a catch took it). **`nextState`** says where the workflow goes next.
-- **The skip.** Without credentials (no `AWS_PROFILE`, no access keys), the tests are skipped instead of failing, so your task 9 tests still run anywhere. In a pipeline, they run with the pipeline's OIDC role, as lesson 0's pipeline does: give the role `states:TestState`.
+- **The skip.** Without credentials (no `AWS_PROFILE`, no access keys), the tests are skipped instead of failing, so your task 10 tests still run anywhere. In a pipeline, they run with the pipeline's OIDC role, as lesson 0's pipeline does: give the role `states:TestState`.
 
-All your tests run now: the five from task 9 and these four. Press **Check**: it runs them too, and fails if the TestState tests were skipped.
+All your tests run now: the five from task 10 and these four. Press **Check**: it runs them too, and fails if the TestState tests were skipped.

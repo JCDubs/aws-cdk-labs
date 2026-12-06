@@ -191,6 +191,6 @@ Each test bundles the stock function with esbuild, so they take a few seconds ra
 
 - **`Match.object_like` / `Match.objectLike`** matches an object that has _at least_ these keys. The logging configuration also names the log group, which you don't need to spell out.
 - **Testing the definition directly.** The retry test reads the exact retry from the definition. If someone changes `max_attempts` / `maxAttempts` to 30 by accident, this test says so before anything is deployed.
-- **Stand-ins.** The table, function and topic get made-up names. That's fine for these tests, which look at the shape of the workflow, not at real resources. You'll use the same helper in task 12, where the stand-ins go to AWS.
+- **Stand-ins.** The table, function and topic get made-up names. That's fine for these tests, which look at the shape of the workflow, not at real resources. You'll use the same helper in task 13, where the stand-ins go to AWS.
 
 Make all five pass, then press **Check**: it runs them too.

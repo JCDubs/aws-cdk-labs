@@ -79,7 +79,7 @@ export class OrderWorkflowStack extends cdk.Stack {
 ### What each part does
 
 - **The table** is keyed on `orderId`. The workflow will write each order here, then update its status. `RemovalPolicy.DESTROY` deletes it, and the orders, when you destroy the stack.
-- **The runtime** is the newest generally available one. A newer one is in preview; cdk-nag will ask about that in task 8.
+- **The runtime** is the newest generally available one. A newer one is in preview; cdk-nag will ask about that in task 9.
 - **No environment variables and no grants.** In lesson 2, the function read and wrote the table, so it needed its name and a grant. Here the function only answers questions about stock. The **state machine** will talk to the table, so the grants go to the state machine.
 
 ### Synthesise it

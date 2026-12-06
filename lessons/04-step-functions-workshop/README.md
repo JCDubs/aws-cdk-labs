@@ -10,7 +10,7 @@ An order workflow in AWS Step Functions, written in JSONata:
 - **SaveOrder** writes the order to DynamoDB with a direct SDK integration, no Lambda function in between;
 - **CheckStock**, a Map state, asks a stock function about each item. It **retries** a stock service that's down, with backoff and jitter, and **catches** an out-of-stock error to reject the order, as in the error-handling tutorial;
 - **NeedsApproval** sends orders over 100 to **WaitForApproval**, which emails a **task token** through SNS and pauses, for up to an hour, until you answer with `aws stepfunctions send-task-success`, as in the human-approval tutorial;
-- **ApproveOrder** and **RejectOrder** record the outcome, and the reason, in DynamoDB.
+- **ApproveOrder**, a Parallel state, records the approval and announces it on EventBridge at the same time; **RejectOrder** records a rejection and its reason.
 
 Around it you'll build:
 
@@ -24,23 +24,24 @@ The first task explains Step Functions' states and how the lesson differs from t
 
 Pick **Python** or **TypeScript** at the top of the lab page. Both build the same stack, in the same order.
 
-| Task                                     | What you do                                                                | Needs AWS? |
-| ---------------------------------------- | -------------------------------------------------------------------------- | ---------- |
-| 1. Meet the lab                          | The workshop, the two tutorials and Step Functions' states                 |            |
-| 2. Create the project with cdk init      | `cdk init app` in an empty `order-workflow` folder                         |            |
-| 3. Write the stock check                 | A handler that throws `OutOfStock` and `StockServiceUnavailable` by name   |            |
-| 4. Add the table and the function        | A `TableV2` and the stock function                                         |            |
-| 5. Start the workflow: save the order    | A Pass state with variables, a direct `PutItem` and the state machine      |            |
-| 6. Check the stock: Map, retry and catch | A Map over the items, the tutorial's retry and two catches                 |            |
-| 7. Wait for a person's approval          | A Choice, an SNS publish that waits for a task token, and a timeout        |            |
-| 8. Turn on cdk-nag and fix what it finds | Logs, tracing, SSL, a role for the function and two acknowledgements       |            |
-| 9. Test your workflow's definition       | Assertion tests on the template and the definition                         |            |
-| 10. Deploy your workflow                 | `cdk deploy -c approverEmail=...`                                          | Yes        |
-| 11. Run orders through it                | Start executions, approve one with its task token; the lab check runs four | Yes        |
-| 12. Test single states with TestState    | Tests that run single states in Step Functions, with mocks                 | Yes        |
-| 13. Clean up                             | `cdk destroy`                                                              | Yes        |
+| Task | What you do | Needs AWS? |
+| --- | --- | --- |
+| 1. Meet the lab | The workshop, the two tutorials and Step Functions' states | |
+| 2. Create the project with cdk init | `cdk init app` in an empty `order-workflow` folder | |
+| 3. Write the stock check | A handler that throws `OutOfStock` and `StockServiceUnavailable` by name | |
+| 4. Add the table and the function | A `TableV2` and the stock function | |
+| 5. Start the workflow: save the order | A Pass state with variables, a direct `PutItem` and the state machine | |
+| 6. Check the stock: Map, retry and catch | A Map over the items, the tutorial's retry and two catches | |
+| 7. Wait for a person's approval | A Choice, an SNS publish that waits for a task token, and a timeout | |
+| 8. Approve in parallel: record and announce | A Parallel state: update the table and put an EventBridge event at once | |
+| 9. Turn on cdk-nag and fix what it finds | Logs, tracing, SSL, a role for the function and two acknowledgements | |
+| 10. Test your workflow's definition | Assertion tests on the template and the definition | |
+| 11. Deploy your workflow | `cdk deploy -c approverEmail=...` | Yes |
+| 12. Run orders through it | Start executions, approve one with its task token; the lab check runs four | Yes |
+| 13. Test single states with TestState | Tests that run single states in Step Functions, with mocks | Yes |
+| 14. Clean up | `cdk destroy` | Yes |
 
-Tasks 1 to 9 work without AWS (tasks 2, 4 and 8 download libraries), so you can write and check the code before you sign in. Task 12 calls AWS but doesn't need your stack. Stuck? Each code task has a **Show solution** button.
+Tasks 1 to 10 work without AWS (tasks 2, 4 and 9 download libraries), so you can write and check the code before you sign in. Task 13 calls AWS but doesn't need your stack. Stuck? Each code task has a **Show solution** button.
 
 Your project is saved in `workspace/04-step-functions-workshop/<language>/order-workflow/` (git ignores it).
 
@@ -57,9 +58,9 @@ From the repo root, run `./start.sh --profile <your-profile> --region <your-regi
 
 ## Cost and clean-up
 
-The lesson uses a Standard state machine (charged per state transition), Lambda, on-demand DynamoDB, SNS, X-Ray and CloudWatch Logs, all charged by use. A lesson's worth of executions is small, and much of it may fall inside the AWS free tier. An execution that waits for approval costs nothing while it waits. Both log groups keep logs for one week.
+The lesson uses a Standard state machine (charged per state transition), Lambda, on-demand DynamoDB, SNS, EventBridge events, X-Ray and CloudWatch Logs, all charged by use. A lesson's worth of executions is small, and much of it may fall inside the AWS free tier. An execution that waits for approval costs nothing while it waits. Both log groups keep logs for one week.
 
-Task 13 deletes the stack, including the table, its orders and both log groups (they have `RemovalPolicy.DESTROY`), and the topic's email subscription. The `CDKToolkit` bootstrap stack stays because every lesson uses it.
+Task 14 deletes the stack, including the table, its orders and both log groups (they have `RemovalPolicy.DESTROY`), and the topic's email subscription. The `CDKToolkit` bootstrap stack stays because every lesson uses it.
 
 ## Next
 

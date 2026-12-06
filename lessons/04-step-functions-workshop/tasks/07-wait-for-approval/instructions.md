@@ -143,7 +143,7 @@ definitionBody: sfn.DefinitionBody.fromChainable(
 
 ### What each part does
 
-- **The topic** delivers the approval request. **`try_get_context("approverEmail")` / `tryGetContext("approverEmail")`** reads a **context value** you can pass on the command line (`cdk deploy -c approverEmail=you@example.com`). If you pass one, the topic emails you; if not, there's no subscription, and nobody's email address ends up in your code. You'll pass yours in task 10.
+- **The topic** delivers the approval request. **`try_get_context("approverEmail")` / `tryGetContext("approverEmail")`** reads a **context value** you can pass on the command line (`cdk deploy -c approverEmail=you@example.com`). If you pass one, the topic emails you; if not, there's no subscription, and nobody's email address ends up in your code. You'll pass yours in task 11.
 - **`WAIT_FOR_TASK_TOKEN`** makes `WaitForApproval` publish and then pause. The CDK checks the message really contains the token, and refuses to synthesise if it doesn't.
 - **`$states.context.Task.Token`** is the token. The message joins text and variables with JSONata's `&`, so the email reads `Order order-2 comes to 150. Task token: AQB8...`.
 - **`task_timeout` / `taskTimeout`** gives up after an hour, like the tutorial's state machine. A timeout is the error `States.Timeout`, which the catch sends to `RejectOrder` with the reason `NoAnswer`.

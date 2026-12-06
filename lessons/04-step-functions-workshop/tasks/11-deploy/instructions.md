@@ -12,7 +12,7 @@ Then deploy it, with your email address in place of `you@example.com`:
 cdk deploy OrderWorkflow-{Language} -c approverEmail=you@example.com --outputs-file outputs.json
 ```
 
-- **`-c approverEmail=...`** sets the context value your stack reads, so the topic gets an email subscription. It lives on the command line, not in your code. Leave it out if you'd rather not get emails: you can find each task token in the console instead (task 11 shows where).
+- **`-c approverEmail=...`** sets the context value your stack reads, so the topic gets an email subscription. It lives on the command line, not in your code. Leave it out if you'd rather not get emails: you can find each task token in the console instead (task 12 shows where).
 - **`--outputs-file outputs.json`** writes the stack's outputs (the state machine's ARN and the table's name) to `outputs.json` in the project folder.
 - Before it changes anything, `cdk deploy` lists the IAM changes: the function's role, the state machine's role with its permissions on the table, function, topic and logs, and the topic's policy. It asks `Do you wish to deploy these changes (y/n)?`. Read them, then type `y` and press Enter.
 

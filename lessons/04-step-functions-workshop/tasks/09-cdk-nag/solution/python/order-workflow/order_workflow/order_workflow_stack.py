@@ -93,16 +93,33 @@ class OrderWorkflowStack(Stack):
         check_stock.item_processor(check_item)
 
         # Finish an order: approved or rejected, with the reason
-        approve_order = tasks.DynamoUpdateItem.jsonata(
+        # Approve an order: record it and announce it, at the same time
+        record_approval = tasks.DynamoUpdateItem.jsonata(
             self,
-            "ApproveOrder",
+            "RecordApproval",
             table=table,
             key={"orderId": tasks.DynamoAttributeValue.from_string("{% $orderId %}")},
             update_expression="SET #status = :status",
             expression_attribute_names={"#status": "status"},
             expression_attribute_values={":status": tasks.DynamoAttributeValue.from_string("APPROVED")},
+        )
+        announce_approval = tasks.EventBridgePutEvents.jsonata(
+            self,
+            "AnnounceApproval",
+            entries=[
+                tasks.EventBridgePutEventsEntry(
+                    source="order-workflow",
+                    detail_type="OrderApproved",
+                    detail=sfn.TaskInput.from_object({"orderId": "{% $orderId %}", "total": "{% $total %}"}),
+                )
+            ],
+        )
+        approve_order = sfn.Parallel.jsonata(
+            self,
+            "ApproveOrder",
             outputs={"orderId": "{% $orderId %}", "status": "APPROVED"},
         )
+        approve_order.branch(record_approval).branch(announce_approval)
         reject_order = tasks.DynamoUpdateItem.jsonata(
             self,
             "RejectOrder",

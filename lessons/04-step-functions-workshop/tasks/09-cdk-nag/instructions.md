@@ -43,14 +43,14 @@ cdk.Validations.of(app).addPlugins(new AwsSolutionsChecks(app));
 
 Run `cdk synth`. It fails with six findings:
 
-| Finding               | What it means                                                             | What you'll do                                  |
-| --------------------- | ------------------------------------------------------------------------- | ----------------------------------------------- |
+| Finding | What it means | What you'll do |
+| --- | --- | --- |
 | **AwsSolutions-IAM4** | The function's role uses the managed policy `AWSLambdaBasicExecutionRole` | Fix: its own log group and role, as in lesson 2 |
-| **AwsSolutions-L1**   | The function isn't on the newest runtime                                  | Acknowledge: the newest is in preview           |
-| **AwsSolutions-SNS3** | The topic accepts publishers that don't use SSL                           | Fix: `enforce_ssl` / `enforceSSL`               |
-| **AwsSolutions-SF1**  | The state machine doesn't log every event                                 | Fix: a log group, at level `ALL`                |
-| **AwsSolutions-SF2**  | The state machine isn't traced with X-Ray                                 | Fix: turn tracing on                            |
-| **AwsSolutions-IAM5** | The state machine's role can invoke `<function ARN>:*`                    | Acknowledge, with the reason below              |
+| **AwsSolutions-L1** | The function isn't on the newest runtime | Acknowledge: the newest is in preview |
+| **AwsSolutions-SNS3** | The topic accepts publishers that don't use SSL | Fix: `enforce_ssl` / `enforceSSL` |
+| **AwsSolutions-SF1** | The state machine doesn't log every event | Fix: a log group, at level `ALL` |
+| **AwsSolutions-SF2** | The state machine isn't traced with X-Ray | Fix: turn tracing on |
+| **AwsSolutions-IAM5** | The state machine's role can invoke `<function ARN>:*` | Acknowledge, with the reason below |
 
 ### 2. A log group and role for the function (IAM4)
 

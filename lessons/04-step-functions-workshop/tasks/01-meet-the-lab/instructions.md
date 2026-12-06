@@ -9,15 +9,16 @@ This lesson rebuilds the core of [The AWS Step Functions Workshop](https://catal
 
 A **state machine** is a workflow: a set of **states**, and the rules for moving between them. Step Functions runs it for you, remembers where each run (an **execution**) has got to, and shows every step in the console. You don't write the glue code that calls one service, waits, retries and calls the next.
 
-The workshop teaches the main kinds of state. You'll use most of them:
+The workshop teaches the main kinds of state. You'll use all of these:
 
-| State      | What it does                                                  | In this lesson                              |
-| ---------- | ------------------------------------------------------------- | ------------------------------------------- |
-| **Pass**   | Passes its input on, and can set variables                    | `ReceiveOrder`                              |
-| **Task**   | Does one piece of work: calls Lambda, or any AWS API directly | `SaveOrder`, `CheckItem`, `WaitForApproval` |
-| **Map**    | Runs the same steps for each item in a list                   | `CheckStock`                                |
-| **Choice** | Picks the next state from a condition                         | `NeedsApproval`, `IsApproved`               |
-| **Fail**   | Ends the execution with an error                              | `OrderFailed`                               |
+| State | What it does | In this lesson |
+| --- | --- | --- |
+| **Pass** | Passes its input on, and can set variables | `ReceiveOrder` |
+| **Task** | Does one piece of work: calls Lambda, or any AWS API directly | `SaveOrder`, `CheckItem`, `WaitForApproval`, `AnnounceApproval` |
+| **Map** | Runs the same steps for each item in a list | `CheckStock` |
+| **Choice** | Picks the next state from a condition | `NeedsApproval`, `IsApproved` |
+| **Parallel** | Runs several branches at the same time | `ApproveOrder` |
+| **Fail** | Ends the execution with an error | `OrderFailed` |
 
 ### What you'll build
 
@@ -31,7 +32,7 @@ An order workflow. An order arrives as JSON:
 2. **SaveOrder** writes the order to DynamoDB, with no Lambda function in between.
 3. **CheckStock** asks a stock function about each item. When the stock service is down, it retries; when an item is out of stock, it rejects the order.
 4. **NeedsApproval** sends orders over 100 to a person. **WaitForApproval** emails them a task token and waits, for up to an hour, until they answer.
-5. **ApproveOrder** or **RejectOrder** records the outcome in DynamoDB.
+5. **ApproveOrder** records the approval in DynamoDB and announces it on EventBridge, both at once. **RejectOrder** records a rejection and its reason.
 
 The tutorials' results are all here: a custom error retried with backoff and then caught, and a workflow paused until a person answers.
 

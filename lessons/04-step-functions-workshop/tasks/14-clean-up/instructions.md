@@ -18,4 +18,4 @@ Press **Check** once the destroy has finished.
 
 ### Well done
 
-You've built the workshop's workflow in code: a direct DynamoDB integration, a Map that retries what might pass and catches what won't, a pause for a person's approval with a task token, and JSONata variables throughout. You've tested its definition on every change, and its states in Step Functions itself, with mocks. And you've removed it all with one command.
+You've built the workshop's workflow in code: a direct DynamoDB integration, a Map that retries what might pass and catches what won't, a pause for a person's approval with a task token, a Parallel state that records and announces at once, and JSONata variables throughout. You've tested its definition on every change, and its states in Step Functions itself, with mocks. And you've removed it all with one command.

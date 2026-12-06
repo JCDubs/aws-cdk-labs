@@ -30,7 +30,8 @@ def check(ctx):
     if approved.get("Type") != "Choice":
         fail("After WaitForApproval, add a Choice state called IsApproved.")
     approve = states.get(needs.get("Default"), {})
-    if not approve.get("Resource", "").endswith(":states:::dynamodb:updateItem"):
+    # ApproveOrder is a DynamoUpdateItem task here; task 8 turns it into a Parallel state
+    if approve.get("Type") != "Parallel" and not approve.get("Resource", "").endswith(":states:::dynamodb:updateItem"):
         fail("Small orders should go straight to ApproveOrder, a DynamoUpdateItem task.")
     if approve.get("Output", {}).get("status") != "APPROVED":
         fail('ApproveOrder should set the status to APPROVED, and output {"orderId": ..., "status": "APPROVED"}.')
